@@ -1,0 +1,181 @@
+<!-- templates/products/inventory_report.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-clipboard-list me-2"></i>Inventory Report</h1>
+        <div>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>Print Report
+            </button>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Inventory Status</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Products</option>
+                        <option value="low" {% if status_filter == 'low' %}selected{% endif %}>Low Stock</option>
+                        <option value="out" {% if status_filter == 'out' %}selected{% endif %}>Out of Stock</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Sort By</label>
+                    <select name="sort" class="form-select" onchange="this.form.submit()">
+                        <option value="inventory" {% if sort_by == 'inventory' %}selected{% endif %}>Inventory Level</option>
+                        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Product Name</option>
+                        <option value="views" {% if sort_by == 'views' %}selected{% endif %}>Popularity</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <a href="?status={{ status_filter }}&sort={{ sort_by }}&export=csv" class="btn btn-outline-success">
+                        <i class="fas fa-file-csv me-1"></i>Export CSV
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Summary Card -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Total Inventory Value</h6>
+                    <h2 class="text-primary">₹{{ total_value|floatformat:2 }}</h2>
+                    <small class="text-muted">Based on current inventory and prices</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Low Stock Items</h6>
+                    <h2 class="text-warning">{{ low_stock_count|default:"0" }}</h2>
+                    <small class="text-muted">Items below reorder point</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Out of Stock</h6>
+                    <h2 class="text-danger">{{ out_of_stock_count|default:"0" }}</h2>
+                    <small class="text-muted">Items with zero inventory</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Inventory Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Current Price</th>
+                            <th>Inventory</th>
+                            <th>Reorder Point</th>
+                            <th>Status</th>
+                            <th>Value</th>
+                            <th>Last Restocked</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for management in managements %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if management.product.images.first %}
+                                    <img src="{{ management.product.images.first.image.url }}" 
+                                         class="rounded me-3" 
+                                         style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0">{{ management.product.name|truncatechars:30 }}</h6>
+                                        <small class="text-muted">SKU: {{ management.product.sku|default:"N/A" }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ management.product.category.name }}</td>
+                            <td>₹{{ management.product.final_price }}</td>
+                            <td>
+                                <strong>{{ management.inventory_count }}</strong>
+                            </td>
+                            <td>{{ management.reorder_point }}</td>
+                            <td>
+                                {% with management.get_inventory_status as status %}
+                                <span class="badge bg-{% if status.0 == 'out_of_stock' %}danger{% elif status.0 == 'low_stock' %}warning{% else %}success{% endif %}">
+                                    {{ status.1 }}
+                                </span>
+                                {% endwith %}
+                            </td>
+                            <td>
+                                ₹{{ management.inventory_value|floatformat:2 }}
+                            </td>
+                            <td>
+                                {% if management.last_restocked %}
+                                {{ management.last_restocked|date:"M d, Y" }}
+                                {% else %}
+                                <span class="text-muted">Never</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'products:edit_management' management.product.id %}" 
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                                <h5>No inventory data found</h5>
+                                <p class="text-muted">Try changing your filters</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if managements %}
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                            <td><strong>{{ total_inventory }}</strong></td>
+                            <td></td>
+                            <td></td>
+                            <td><strong>₹{{ total_value|floatformat:2 }}</strong></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .card-header, .btn, .actions-column {
+        display: none !important;
+    }
+    .card {
+        border: none !important;
+    }
+    .table th {
+        background-color: #f8f9fa !important;
+    }
+}
+</style>
+{% endblock %}

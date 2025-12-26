@@ -1,0 +1,235 @@
+<!-- templates/products/management_dashboard.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-tachometer-alt me-2"></i>Product Management Dashboard</h1>
+        <div>
+            <a href="{% url 'products:inventory_report' %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-clipboard-list me-1"></i>Inventory Report
+            </a>
+            <a href="{% url 'products:manage_comments' %}" class="btn btn-outline-info">
+                <i class="fas fa-comments me-1"></i>Manage Comments
+                {% if pending_count > 0 %}
+                <span class="badge bg-danger ms-1">{{ pending_count }}</span>
+                {% endif %}
+            </a>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Total Products</h6>
+                            <h2>{{ total_products }}</h2>
+                        </div>
+                        <i class="fas fa-boxes fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Low Stock</h6>
+                            <h2>{{ low_stock_count }}</h2>
+                        </div>
+                        <i class="fas fa-exclamation-triangle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Out of Stock</h6>
+                            <h2>{{ out_of_stock_count }}</h2>
+                        </div>
+                        <i class="fas fa-times-circle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Avg. Rating</h6>
+                            <h2>
+                                {% with products|slice:":1" as first_product %}
+                                {% if first_product.0.avg_rating %}
+                                {{ first_product.0.avg_rating|floatformat:1 }}
+                                {% else %}0.0{% endif %}
+                                {% endwith %}
+                            </h2>
+                        </div>
+                        <i class="fas fa-star fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Reviews</h5>
+                    <a href="{% url 'products:manage_comments' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for comment in recent_comments %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ comment.user.username }}</h6>
+                                <small>{{ comment.created_at|timesince }} ago</small>
+                            </div>
+                            <p class="mb-1">{{ comment.content|truncatechars:100 }}</p>
+                            <small>Product: {{ comment.product.name }}</small>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-comments fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No recent reviews</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Restocks</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for management in recent_restocks %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ management.product.name }}</h6>
+                                <small>{{ management.last_restocked|timesince }} ago</small>
+                            </div>
+                            <p class="mb-1">
+                                Inventory: {{ management.inventory_count }} 
+                                {% if management.needs_restock %}
+                                <span class="badge bg-warning">Needs Restock</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-boxes fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No recent restocks</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Products Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">All Products</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Price</th>
+                            <th>Inventory</th>
+                            <th>Rating</th>
+                            <th>Views</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                        {% with product.management as management %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if product.images.first %}
+                                    <img src="{{ product.images.first.image.url }}" 
+                                         class="rounded me-3" 
+                                         style="width: 50px; height: 50px; object-fit: cover;">
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0">{{ product.name|truncatechars:30 }}</h6>
+                                        <small class="text-muted">{{ product.category.name }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>₹{{ product.final_price }}</td>
+                            <td>
+                                {{ management.inventory_count }}
+                                {% if management.needs_restock %}
+                                <br><small class="text-danger">Reorder at: {{ management.reorder_point }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="stars me-2">
+                                        {% with product.avg_rating|default:0 as rating %}
+                                        {% for i in "12345" %}
+                                        <i class="fas fa-star {% if i <= rating|stringformat:'d' %}text-warning{% else %}text-muted{% endif %}" style="font-size: 0.8rem;"></i>
+                                        {% endfor %}
+                                        {% endwith %}
+                                    </div>
+                                    <span>{{ product.avg_rating|default:"0.0"|floatformat:1 }}</span>
+                                </div>
+                                <small class="text-muted">({{ product.comment_count }} reviews)</small>
+                            </td>
+                            <td>{{ management.view_count }}</td>
+                            <td>
+                                {% with management.get_inventory_status as status %}
+                                <span class="badge bg-{% if status.0 == 'out_of_stock' %}danger{% elif status.0 == 'low_stock' %}warning{% else %}success{% endif %}">
+                                    {{ status.1 }}
+                                </span>
+                                {% endwith %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ product.get_absolute_url }}" class="btn btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'products:edit_management' product.id %}" class="btn btn-outline-info">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'products:manage_product_images' product.id %}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-images"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

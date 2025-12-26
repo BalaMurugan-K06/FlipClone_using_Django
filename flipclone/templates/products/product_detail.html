@@ -1,0 +1,1903 @@
+{% comment %} {% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">Products</a></li>
+            <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name
+                    }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="img-fluid rounded" alt="{{ product.name }}">
+                    {% endif %}
+
+                    <!-- Additional Images -->
+                    {% if product.images.all %}
+                    <div class="row mt-3">
+                        {% for image in product.images.all %}
+                        <div class="col-3">
+                            <img src="{{ image.image.url }}" class="img-thumbnail" alt="{{ image.alt_text }}">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h1 class="card-title">{{ product.name }}</h1>
+
+                    <!-- Rating -->
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center">
+                            <div class="text-warning me-2">
+                                {% for i in "12345" %}
+                                {% if forloop.counter <= average_rating|floatformat:0 %} <i class="fas fa-star"></i>
+                                    {% else %}
+                                    <i class="far fa-star"></i>
+                                    {% endif %}
+                                    {% endfor %}
+                            </div>
+                            <span class="ms-2">{{ average_rating|floatformat:1 }} ({{ product.reviews.count }}
+                                reviews)</span>
+                        </div>
+                    </div>
+
+                    <!-- Price -->
+                    <div class="mb-4">
+                        <h2 class="text-danger">₹{{ product.final_price }}</h2>
+                        {% if product.discount_price %}
+                        <div class="d-flex align-items-center">
+                            <span class="text-muted text-decoration-line-through me-3">₹{{ product.price }}</span>
+                            <span class="badge bg-success">{{ product.discount_percentage }}% off</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Stock Status -->
+                    <div class="mb-4">
+                        {% if product.stock > 10 %}
+                        <span class="badge bg-success">In Stock</span>
+                        {% elif product.stock > 0 %}
+                        <span class="badge bg-warning">Only {{ product.stock }} left</span>
+                        {% else %}
+                        <span class="badge bg-danger">Out of Stock</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <h5>Description</h5>
+                        <p>{{ product.description }}</p>
+                    </div>
+
+                    <!-- Key Features -->
+                    <div class="mb-4">
+                        <h5>Key Features</h5>
+                        <ul>
+                            <li>Brand: {{ product.brand|default:"Not specified" }}</li>
+                            <li>Category: {{ product.category.name }}</li>
+                            <li>Available: {% if product.available %}Yes{% else %}No{% endif %}</li>
+                        </ul>
+                    </div>
+
+                    <!-- Add to Cart Form -->
+                    {% if product.available and product.stock > 0 %}
+                    <form action="{% url 'cart:cart_add' product.id %}" method="post"
+                        class="row g-3 align-items-center">
+                        {% csrf_token %}
+                        <div class="col-auto">
+                            <label class="form-label">Quantity:</label>
+                        </div>
+                        <div class="col-auto">
+                            <select name="quantity" class="form-select" style="width: auto;">
+                                {% for i in "123456789"|make_list %}
+                                <option value="{{ forloop.counter }}">{{ forloop.counter }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-cart-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" name="buy_now" class="btn btn-danger btn-lg">
+                                <i class="fas fa-bolt"></i> Buy Now
+                            </button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <button class="btn btn-secondary btn-lg" disabled>Out of Stock</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title">Customer Reviews</h3>
+
+                    <!-- Add Review Form -->
+                    {% if user.is_authenticated %}
+                    <div class="mb-4">
+                        <h5>Add Your Review</h5>
+                        <form method="post" action="{% url 'products:add_review' product.id %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label">Rating</label>
+                                <select name="rating" class="form-select" style="width: auto;">
+                                    <option value="5">5 Stars</option>
+                                    <option value="4">4 Stars</option>
+                                    <option value="3">3 Stars</option>
+                                    <option value="2">2 Stars</option>
+                                    <option value="1">1 Star</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Comment</label>
+                                <textarea name="comment" class="form-control" rows="3" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit Review</button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- Reviews List -->
+                    <div class="reviews-list">
+                        {% for review in reviews %}
+                        <div class="review-item border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between">
+                                <h6>{{ review.user.get_full_name|default:review.user.username }}</h6>
+                                <small class="text-muted">{{ review.created_at|date:"F d, Y" }}</small>
+                            </div>
+                            <div class="text-warning mb-2">
+                                {% for i in "12345" %}
+                                {% if forloop.counter <= review.rating %} <i class="fas fa-star"></i>
+                                    {% else %}
+                                    <i class="far fa-star"></i>
+                                    {% endif %}
+                                    {% endfor %}
+                            </div>
+                            <p>{{ review.comment }}</p>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">No reviews yet. Be the first to review!</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    {% if related_products %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3>Related Products</h3>
+            <div class="row">
+                {% for product in related_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card product-card h-100">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" class="card-img-top product-img p-3"
+                            alt="{{ product.name }}">
+                        {% endif %}
+                        <div class="card-body">
+                            <h6 class="card-title">{{ product.name|truncatechars:50 }}</h6>
+                            <p class="card-text">
+                                <span class="fs-6 fw-bold">₹{{ product.final_price }}</span>
+                                {% if product.discount_price %}
+                                <span class="original-price ms-2">₹{{ product.price }}</span>
+                                {% endif %}
+                            </p>
+                            <a href="{{ product.get_absolute_url }}" class="btn btn-outline-primary btn-sm w-100">View
+                                Details</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %} {% endcomment %}
+
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ product.name }} - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container-fluid my-4">
+    <!-- Breadcrumb -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">All Products</a></li>
+                    <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{
+                            product.category.name }}</a></li>
+                    <li class="breadcrumb-item active">{{ product.name|truncatechars:40 }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Product Images -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <!-- Main Image -->
+                    <div class="text-center mb-4">
+                        <div id="mainImage" style="height: 400px; overflow: hidden;">
+                            {% if product.image %}
+                            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="img-fluid"
+                                id="currentImage" style="max-height: 100%; object-fit: contain;">
+                            {% else %}
+                            <div class="bg-light d-flex align-items-center justify-content-center"
+                                style="height: 400px;">
+                                <i class="fas fa-image fa-5x text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Thumbnail Images -->
+                    {% if product.images.all %}
+                    <div class="row g-2" id="thumbnailGallery">
+                        <div class="col-3">
+                            <div class="thumbnail active" onclick="changeImage('{{ product.image.url }}')">
+                                {% if product.image %}
+                                <img src="{{ product.image_url }}" alt="{{ product.name }}"
+                                    class="img-fluid rounded border">
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% for image in product.images.all %}
+                        <div class="col-3">
+                            <div class="thumbnail" onclick="changeImage('{{ image.image_url }}')">
+                                <img src="{{ image.image_url }}" alt="{{ image.alt_text|default:product.name }}"
+                                    class="img-fluid rounded border">
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Image Actions -->
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <button class="btn btn-outline-secondary btn-sm" onclick="zoomIn()">
+                            <i class="fas fa-search-plus"></i> Zoom
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="rotateImage()">
+                            <i class="fas fa-redo"></i> Rotate
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="shareProduct()">
+                            <i class="fas fa-share-alt"></i> Share
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 360° View (If available) -->
+            {% if product.images.count > 3 %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-video text-primary me-2"></i>
+                        360° View
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <div class="position-relative" style="height: 200px; overflow: hidden;">
+                        <div id="threeSixtyView" class="d-flex" style="transition: transform 0.5s;">
+                            {% for image in product.images.all|slice:":8" %}
+                            <div class="flex-shrink-0" style="width: 200px;">
+                                <img src="{{ image.image_url }}" alt="360 View" class="img-fluid">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="position-absolute top-50 start-0 translate-middle-y">
+                            <button class="btn btn-light btn-sm rounded-circle" onclick="rotate360('prev')">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                        </div>
+                        <div class="position-absolute top-50 end-0 translate-middle-y">
+                            <button class="btn btn-light btn-sm rounded-circle" onclick="rotate360('next')">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-muted small mt-2">
+                        Drag or use buttons to view product from all angles
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Middle Column: Product Details -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <!-- Product Name -->
+                    <h1 class="h3 mb-2">{{ product.name }}</h1>
+
+                    <!-- Brand -->
+                    {% if product.brand %}
+                    <p class="text-muted mb-3">
+                        Brand: <span class="fw-bold">{{ product.brand }}</span>
+                    </p>
+                    {% endif %}
+
+                    <!-- Rating -->
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rating-stars me-2">
+                            {% for i in "12345" %}
+                            {% if forloop.counter <= average_rating|floatformat:0 %} <i
+                                class="fas fa-star text-warning"></i>
+                                {% else %}
+                                <i class="far fa-star text-warning"></i>
+                                {% endif %}
+                                {% endfor %}
+                        </div>
+                        <span class="text-primary fw-bold me-2">
+                            {{ average_rating|floatformat:1 }}/5
+                        </span>
+                        <span class="text-muted me-2">
+                            ({{ reviews.count }} ratings)
+                        </span>
+                        <span class="text-muted">
+                            {{ product.reviews.count }} reviews
+                        </span>
+                    </div>
+
+                    <!-- Price -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center">
+                            <h2 class="text-danger mb-0 me-3">₹{{ product.final_price }}</h2>
+                            {% if product.discount_price %}
+                            <div>
+                                <span class="text-muted text-decoration-line-through me-2">
+                                    ₹{{ product.price }}
+                                </span>
+                                <span class="badge bg-success fs-6">
+                                    {{ product.discount_percentage }}% off
+                                </span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <p class="text-success small mb-0">
+                            <i class="fas fa-tag me-1"></i>
+                            Save ₹{{ product.price|add:"-product.final_price" }}
+                        </p>
+                    </div>
+
+                    <!-- Special Offers -->
+                    <div class="alert alert-success mb-4">
+                        <div class="d-flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-gift fa-2x"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="alert-heading mb-1">Special Offers</h6>
+                                <ul class="mb-0">
+                                    <li>Bank Offer: 10% instant discount on credit card EMI transactions</li>
+                                    <li>No Cost EMI on select cards</li>
+                                    <li>Partner Offer: Buy this product and get ₹500 off</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Color/Size Options -->
+                    {% if product.variants.all %}
+                    <div class="mb-4">
+                        <h6 class="mb-2">Select Variant:</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for variant in product.variants.all %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="productVariant"
+                                    id="variant{{ variant.id }}" value="{{ variant.id }}" {% if forloop.first
+                                    %}checked{% endif %}>
+                                <label class="form-check-label" for="variant{{ variant.id }}">
+                                    {{ variant.name }}
+                                    {% if variant.price_difference > 0 %}
+                                    <span class="text-danger">+₹{{ variant.price_difference }}</span>
+                                    {% endif %}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Quantity -->
+                    <div class="mb-4">
+                        <h6 class="mb-2">Quantity:</h6>
+                        <div class="input-group" style="width: 150px;">
+                            <button class="btn btn-outline-secondary" type="button"
+                                onclick="decreaseQuantity()">-</button>
+                            <input type="number" class="form-control text-center" id="quantityInput" value="1" min="1"
+                                max="{{ product.stock }}">
+                            <button class="btn btn-outline-secondary" type="button"
+                                onclick="increaseQuantity()">+</button>
+                        </div>
+                        <p class="text-muted small mt-1">
+                            Max {{ product.stock }} per order
+                        </p>
+                    </div>
+
+                    <!-- Stock Status -->
+                    <div class="mb-4">
+                        {% if product.stock > 10 %}
+                        <span class="badge bg-success p-2">
+                            <i class="fas fa-check-circle me-1"></i>
+                            In Stock
+                        </span>
+                        <p class="text-success small mb-0 mt-1">
+                            Usually ships in 2-3 days
+                        </p>
+                        {% elif product.stock > 0 %}
+                        <span class="badge bg-warning p-2">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            Only {{ product.stock }} left!
+                        </span>
+                        <p class="text-warning small mb-0 mt-1">
+                            Order soon before it runs out
+                        </p>
+                        {% else %}
+                        <span class="badge bg-danger p-2">
+                            <i class="fas fa-times-circle me-1"></i>
+                            Out of Stock
+                        </span>
+                        <p class="text-danger small mb-0 mt-1">
+                            Notify me when available
+                        </p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Delivery Info -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h6 class="mb-3">
+                                <i class="fas fa-truck text-primary me-2"></i>
+                                Delivery Options
+                            </h6>
+                            <div class="input-group mb-2">
+                                <input type="text" class="form-control" placeholder="Enter pincode" id="pincodeInput">
+                                <button class="btn btn-primary" type="button" onclick="checkDelivery()">
+                                    Check
+                                </button>
+                            </div>
+                            <div id="deliveryInfo" class="small">
+                                <p class="mb-1">
+                                    <i class="fas fa-map-marker-alt text-success me-1"></i>
+                                    Delivery to <strong>110001</strong>
+                                </p>
+                                <p class="mb-1">
+                                    <i class="fas fa-calendar-alt text-success me-1"></i>
+                                    Expected delivery: <strong>3-5 business days</strong>
+                                </p>
+                                <p class="mb-0">
+                                    <i class="fas fa-money-bill-wave text-success me-1"></i>
+                                    Free delivery on orders above ₹500
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seller Information -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-store text-primary me-2"></i>
+                        Seller Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-light rounded-circle p-3 me-3">
+                            <i class="fas fa-store fa-lg text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Flipkart Clone Store</h6>
+                            <p class="text-muted small mb-0">Authorized Seller</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <span class="badge bg-success me-1">4.5</span>
+                            <span class="small">Seller Rating</span>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <span class="badge bg-info me-1">98%</span>
+                            <span class="small">Positive</span>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <span class="badge bg-warning me-1">7 Days</span>
+                            <span class="small">Return Policy</span>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <span class="badge bg-primary me-1">COD</span>
+                            <span class="small">Available</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm w-100 mt-2" onclick="viewSellerProfile()">
+                        View Seller Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Action Buttons & Offers -->
+        <div class="col-lg-3">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <!-- Action Buttons -->
+                    {% if product.available and product.stock > 0 %}
+                    <div class="d-grid gap-2 mb-3">
+                        <button class="btn btn-danger btn-lg" onclick="addToCart()">
+                            <i class="fas fa-bolt me-2"></i> BUY NOW
+                        </button>
+                        <button class="btn btn-primary btn-lg" onclick="addToCart(true)">
+                            <i class="fas fa-cart-plus me-2"></i> ADD TO CART
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="d-grid gap-2 mb-3">
+                        <button class="btn btn-secondary btn-lg" disabled>
+                            OUT OF STOCK
+                        </button>
+                        <button class="btn btn-outline-primary btn-lg" onclick="notifyWhenAvailable()">
+                            <i class="fas fa-bell me-2"></i> NOTIFY ME
+                        </button>
+                    </div>
+                    {% endif %}
+
+                    <!-- Wishlist & Compare -->
+                    <div class="d-flex justify-content-center gap-3 mb-4">
+                        <button class="btn btn-outline-secondary" onclick="addToWishlist()">
+                            <i class="far fa-heart me-1"></i> WISHLIST
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="addToCompare()">
+                            <i class="fas fa-exchange-alt me-1"></i> COMPARE
+                        </button>
+                    </div>
+
+                    <!-- Secure Transaction -->
+                    <div class="text-center mb-4">
+                        <p class="text-success small mb-2">
+                            <i class="fas fa-lock me-1"></i>
+                            Secure transaction
+                        </p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=VISA" alt="Visa"
+                                style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=MC" alt="Mastercard"
+                                style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=RUPAY" alt="RuPay"
+                                style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=UPI" alt="UPI"
+                                style="border: 1px solid #ddd;">
+                        </div>
+                    </div>
+
+                    <!-- Highlights -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">
+                            <i class="fas fa-bolt text-primary me-2"></i>
+                            Highlights
+                        </h6>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                100% Original Products
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                Pay on delivery might be available
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                Easy 7 days return policy
+                            </li>
+                            <li>
+                                <i class="fas fa-check text-success me-2"></i>
+                                Warranty available
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Services -->
+                    <div>
+                        <h6 class="mb-3">
+                            <i class="fas fa-shield-alt text-primary me-2"></i>
+                            Services
+                        </h6>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <div class="text-center">
+                                    <div class="bg-light rounded-circle p-3 mb-2">
+                                        <i class="fas fa-sync-alt text-primary"></i>
+                                    </div>
+                                    <p class="small mb-0">7 Days Replacement</p>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="text-center">
+                                    <div class="bg-light rounded-circle p-3 mb-2">
+                                        <i class="fas fa-tools text-primary"></i>
+                                    </div>
+                                    <p class="small mb-0">Warranty</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <div class="bg-light rounded-circle p-3 mb-2">
+                                        <i class="fas fa-truck text-primary"></i>
+                                    </div>
+                                    <p class="small mb-0">Free Delivery</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <div class="bg-light rounded-circle p-3 mb-2">
+                                        <i class="fas fa-headset text-primary"></i>
+                                    </div>
+                                    <p class="small mb-0">24x7 Support</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Also Viewed -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-eye text-primary me-2"></i>
+                        Customers also viewed
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for related_product in related_products|slice:":3" %}
+                    <div class="d-flex mb-3">
+                        <div style="width: 60px; height: 60px;" class="me-3">
+                            {% if related_product.image %}
+                            <img src="{{ related_product.image_url }}" alt="{{ related_product.name }}"
+                                class="img-fluid rounded border">
+                            {% else %}
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                style="width: 60px; height: 60px;">
+                                <i class="fas fa-image text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h6 class="mb-1">
+                                <a href="{{ related_product.get_absolute_url }}" class="text-decoration-none">
+                                    {{ related_product.name|truncatechars:30 }}
+                                </a>
+                            </h6>
+                            <p class="mb-1">
+                                <span class="fw-bold">₹{{ related_product.final_price }}</span>
+                                {% if related_product.discount_price %}
+                                <span class="text-muted text-decoration-line-through small ms-2">
+                                    ₹{{ related_product.price }}
+                                </span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    {% if not forloop.last %}
+                    <hr class="my-2">
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Description Tabs -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <ul class="nav nav-tabs card-header-tabs" id="productTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="description-tab" data-bs-toggle="tab"
+                                data-bs-target="#description" type="button" role="tab">
+                                <i class="fas fa-file-alt me-2"></i>Description
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="specifications-tab" data-bs-toggle="tab"
+                                data-bs-target="#specifications" type="button" role="tab">
+                                <i class="fas fa-list-alt me-2"></i>Specifications
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews"
+                                type="button" role="tab">
+                                <i class="fas fa-star me-2"></i>Reviews
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="faq-tab" data-bs-toggle="tab" data-bs-target="#faq"
+                                type="button" role="tab">
+                                <i class="fas fa-question-circle me-2"></i>FAQ
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="productTabsContent">
+                        <!-- Description Tab -->
+                        <div class="tab-pane fade show active" id="description" role="tabpanel">
+                            <h5 class="mb-3">About this item</h5>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    {{ product.description|linebreaks }}
+
+                                    <!-- Key Features -->
+                                    <div class="mt-4">
+                                        <h6 class="mb-3">Key Features:</h6>
+                                        <ul>
+                                            <li>High-quality material and build</li>
+                                            <li>Latest technology integration</li>
+                                            <li>Easy to use and maintain</li>
+                                            <li>Backed by manufacturer warranty</li>
+                                            <li>Widely compatible with accessories</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- What's in the box -->
+                                    <div class="mt-4">
+                                        <h6 class="mb-3">What's in the box:</h6>
+                                        <ul>
+                                            <li>1 x {{ product.name }}</li>
+                                            <li>User Manual</li>
+                                            <li>Warranty Card</li>
+                                            <li>Charging Cable (if applicable)</li>
+                                            <li>Adapter (if applicable)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h6 class="mb-3">Product Details</h6>
+                                            <table class="table table-sm">
+                                                <tr>
+                                                    <th>Brand</th>
+                                                    <td>{{ product.brand|default:"Not specified" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Category</th>
+                                                    <td>{{ product.category.name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Model</th>
+                                                    <td>{{ product.name|slice:":20" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Warranty</th>
+                                                    <td>1 Year</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Country of Origin</th>
+                                                    <td>India</td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Specifications Tab -->
+                        <div class="tab-pane fade" id="specifications" role="tabpanel">
+                            <h5 class="mb-4">Technical Specifications</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th colspan="2">General</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td width="40%">Brand</td>
+                                                <td>{{ product.brand|default:"Not specified" }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Model</td>
+                                                <td>{{ product.name|slice:":20" }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Color</td>
+                                                <td>Black, Silver, Gold</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Dimensions</td>
+                                                <td>10 x 5 x 2 cm</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Weight</td>
+                                                <td>500 g</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <table class="table table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th colspan="2">Features</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td width="40%">Warranty</td>
+                                                <td>1 Year Manufacturer Warranty</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Battery Life</td>
+                                                <td>Up to 24 hours</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Connectivity</td>
+                                                <td>Bluetooth 5.0, USB-C</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Water Resistant</td>
+                                                <td>IP67</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Compatibility</td>
+                                                <td>Android & iOS</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reviews Tab -->
+                        <div class="tab-pane fade" id="reviews" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <!-- Rating Summary -->
+                                    <div class="card mb-4">
+                                        <div class="card-body text-center">
+                                            <h2 class="text-warning mb-2">{{ average_rating|floatformat:1 }}/5</h2>
+                                            <div class="rating-stars mb-2">
+                                                {% for i in "12345" %}
+                                                {% if forloop.counter <= average_rating|floatformat:0 %} <i
+                                                    class="fas fa-star text-warning"></i>
+                                                    {% else %}
+                                                    <i class="far fa-star text-warning"></i>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                            </div>
+                                            <p class="text-muted mb-0">
+                                                {{ reviews.count }} ratings & {{ product.reviews.count }} reviews
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Rating Breakdown -->
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h6 class="mb-3">Rating Breakdown</h6>
+                                            {% for i in "54321" %}
+                                            <div class="d-flex align-items-center mb-2">
+                                                <span class="small me-2">{{ i }}★</span>
+                                                <div class="progress flex-grow-1" style="height: 8px;">
+                                                    <div class="progress-bar bg-warning"
+                                                        style="width: {% widthratio forloop.counter 5 100 %}%"></div>
+                                                </div>
+                                                <span class="small ms-2">{% widthratio forloop.counter 5 100 %}%</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-8">
+                                    <!-- Add Review Form -->
+                                    {% if user.is_authenticated %}
+                                    <div class="card mb-4">
+                                        <div class="card-body">
+                                            <h6 class="mb-3">Write a Review</h6>
+                                            <form method="post" action="{% url 'products:add_review' product.id %}">
+                                                {% csrf_token %}
+                                                <div class="mb-3">
+                                                    <label class="form-label">Your Rating</label>
+                                                    <div class="rating-input">
+                                                        {% for i in "54321" %}
+                                                        <input type="radio" name="rating" id="rating{{ i }}"
+                                                            value="{{ i }}" {% if forloop.last %}checked{% endif %}>
+                                                        <label for="rating{{ i }}" title="{{ i }} stars">
+                                                            <i class="fas fa-star"></i>
+                                                        </label>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="reviewTitle" class="form-label">Review Title</label>
+                                                    <input type="text" class="form-control" id="reviewTitle"
+                                                        name="title" placeholder="Summarize your experience">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="reviewComment" class="form-label">Your Review</label>
+                                                    <textarea class="form-control" id="reviewComment" name="comment"
+                                                        rows="4" placeholder="Share your experience with this product"
+                                                        required></textarea>
+                                                </div>
+                                                <button type="submit" class="btn btn-primary">Submit Review</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    <div class="alert alert-info mb-4">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Please <a href="{% url 'users:login' %}?next={{ request.path }}"
+                                            class="alert-link">login</a>
+                                        to write a review.
+                                    </div>
+                                    {% endif %}
+
+                                    <!-- Reviews List -->
+                                    <div>
+                                        <h6 class="mb-3">Customer Reviews</h6>
+                                        {% if reviews %}
+                                        {% for review in reviews %}
+                                        <div class="card mb-3">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between mb-2">
+                                                    <div>
+                                                        <h6 class="mb-1">{{
+                                                            review.user.get_full_name|default:review.user.username }}
+                                                        </h6>
+                                                        <div class="rating-stars small">
+                                                            {% for i in "12345" %}
+                                                            {% if forloop.counter <= review.rating %} <i
+                                                                class="fas fa-star text-warning"></i>
+                                                                {% else %}
+                                                                <i class="far fa-star text-warning"></i>
+                                                                {% endif %}
+                                                                {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                    <div class="text-muted small">
+                                                        {{ review.created_at|date:"M d, Y" }}
+                                                    </div>
+                                                </div>
+                                                <h6 class="mb-2">{{ review.title|default:"Great Product!" }}</h6>
+                                                <p class="mb-0">{{ review.comment }}</p>
+
+                                                <!-- Review Helpful -->
+                                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                                    <div class="text-muted small">
+                                                        Was this review helpful?
+                                                    </div>
+                                                    <div>
+                                                        <button class="btn btn-sm btn-outline-success"
+                                                            onclick="voteHelpful({{ review.id }})">
+                                                            <i class="fas fa-thumbs-up"></i>
+                                                            <span id="helpful-{{ review.id }}">{{
+                                                                review.helpful_count|default:0 }}</span>
+                                                        </button>
+                                                        <button class="btn btn-sm btn-outline-danger ms-2"
+                                                            onclick="voteUnhelpful({{ review.id }})">
+                                                            <i class="fas fa-thumbs-down"></i>
+                                                            <span id="unhelpful-{{ review.id }}">{{
+                                                                review.unhelpful_count|default:0 }}</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                        {% else %}
+                                        <div class="text-center py-4">
+                                            <i class="fas fa-star fa-3x text-muted mb-3"></i>
+                                            <p class="text-muted">No reviews yet. Be the first to review this product!
+                                            </p>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FAQ Tab -->
+                        <div class="tab-pane fade" id="faq" role="tabpanel">
+                            <h5 class="mb-4">Frequently Asked Questions</h5>
+                            <div class="accordion" id="faqAccordion">
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="faq1">
+                                        <button class="accordion-button" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#collapse1" aria-expanded="true">
+                                            What is the warranty period for this product?
+                                        </button>
+                                    </h2>
+                                    <div id="collapse1" class="accordion-collapse collapse show"
+                                        data-bs-parent="#faqAccordion">
+                                        <div class="accordion-body">
+                                            This product comes with a 1-year manufacturer warranty from the date of
+                                            purchase.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="faq2">
+                                        <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#collapse2" aria-expanded="false">
+                                            What is the return policy?
+                                        </button>
+                                    </h2>
+                                    <div id="collapse2" class="accordion-collapse collapse"
+                                        data-bs-parent="#faqAccordion">
+                                        <div class="accordion-body">
+                                            You can return this product within 7 days of delivery for a full refund,
+                                            provided it's in original condition with all accessories.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="faq3">
+                                        <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#collapse3" aria-expanded="false">
+                                            Is cash on delivery available?
+                                        </button>
+                                    </h2>
+                                    <div id="collapse3" class="accordion-collapse collapse"
+                                        data-bs-parent="#faqAccordion">
+                                        <div class="accordion-body">
+                                            Yes, cash on delivery is available for this product in most locations.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="faq4">
+                                        <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#collapse4" aria-expanded="false">
+                                            How long does delivery take?
+                                        </button>
+                                    </h2>
+                                    <div id="collapse4" class="accordion-collapse collapse"
+                                        data-bs-parent="#faqAccordion">
+                                        <div class="accordion-body">
+                                            Delivery usually takes 3-5 business days, depending on your location.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">Related Products</h3>
+            <div class="row">
+                {% for related_product in related_products %}
+                <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card h-100">
+                        <a href="{{ related_product.get_absolute_url }}" class="d-block p-3 text-center">
+                            {% if related_product.image %}
+                            <img src="{{ related_product.image_url }}" alt="{{ related_product.name }}"
+                                class="img-fluid" style="height: 150px; object-fit: contain;">
+                            {% else %}
+                            <div class="bg-light d-flex align-items-center justify-content-center"
+                                style="height: 150px;">
+                                <i class="fas fa-image fa-2x text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </a>
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <a href="{{ related_product.get_absolute_url }}" class="text-decoration-none">
+                                    {{ related_product.name|truncatechars:40 }}
+                                </a>
+                            </h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="text-warning small">
+                                    {% for i in "12345" %}
+                                    {% if forloop.counter <= related_product.average_rating|floatformat:0 %} <i
+                                        class="fas fa-star"></i>
+                                        {% else %}
+                                        <i class="far fa-star"></i>
+                                        {% endif %}
+                                        {% endfor %}
+                                </div>
+                                <span class="small ms-2">({{ related_product.reviews.count }})</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="text-danger fw-bold me-2">₹{{ related_product.final_price }}</span>
+                                {% if related_product.discount_price %}
+                                <span class="text-muted text-decoration-line-through small">
+                                    ₹{{ related_product.price }}
+                                </span>
+                                <span class="badge bg-success small ms-2">
+                                    {{ related_product.discount_percentage }}% off
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white">
+                            <form action="{% url 'cart:cart_add' related_product.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary btn-sm w-100">
+                                    <i class="fas fa-cart-plus"></i> Add to Cart
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Share Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-center gap-3 mb-3">
+                    <button class="btn btn-outline-primary" onclick="shareOnFacebook()">
+                        <i class="fab fa-facebook fa-2x"></i>
+                        <span class="d-block small">Facebook</span>
+                    </button>
+                    <button class="btn btn-outline-info" onclick="shareOnTwitter()">
+                        <i class="fab fa-twitter fa-2x"></i>
+                        <span class="d-block small">Twitter</span>
+                    </button>
+                    <button class="btn btn-outline-success" onclick="shareOnWhatsApp()">
+                        <i class="fab fa-whatsapp fa-2x"></i>
+                        <span class="d-block small">WhatsApp</span>
+                    </button>
+                </div>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="shareUrl" value="{{ request.build_absolute_uri }}"
+                        readonly>
+                    <button class="btn btn-primary" onclick="copyShareUrl()">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notify Modal -->
+<div class="modal fade" id="notifyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Notify When Available</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>We'll send you an email when {{ product.name }} is back in stock.</p>
+                <div class="mb-3">
+                    <label for="notifyEmail" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="notifyEmail" placeholder="Enter your email">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitNotify()">Notify Me</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom styles for product detail page */
+    .card {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Thumbnail gallery */
+    .thumbnail {
+        cursor: pointer;
+        padding: 2px;
+        border-radius: 5px;
+    }
+
+    .thumbnail:hover {
+        border-color: #2874f0 !important;
+    }
+
+    .thumbnail.active {
+        border: 2px solid #2874f0 !important;
+    }
+
+    /* Rating stars */
+    .rating-stars {
+        color: #ffc107;
+    }
+
+    /* Rating input for reviews */
+    .rating-input {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+    }
+
+    .rating-input input {
+        display: none;
+    }
+
+    .rating-input label {
+        cursor: pointer;
+        color: #ddd;
+        font-size: 1.5rem;
+        padding: 0 2px;
+    }
+
+    .rating-input input:checked~label,
+    .rating-input label:hover,
+    .rating-input label:hover~label {
+        color: #ffc107;
+    }
+
+    /* Badge colors */
+    .badge.bg-success {
+        background-color: #28a745 !important;
+    }
+
+    .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #000 !important;
+    }
+
+    .badge.bg-danger {
+        background-color: #dc3545 !important;
+    }
+
+    /* Text colors */
+    .text-danger {
+        color: #2874f0 !important;
+    }
+
+    .text-warning {
+        color: #ffc107 !important;
+    }
+
+    /* Button styling */
+    .btn-primary {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+
+    .btn-primary:hover {
+        background-color: #1c5dc1;
+        border-color: #1c5dc1;
+    }
+
+    .btn-danger {
+        background-color: #fb641b;
+        border-color: #fb641b;
+    }
+
+    .btn-danger:hover {
+        background-color: #e55a17;
+        border-color: #e55a17;
+    }
+
+    .btn-outline-primary {
+        color: #2874f0;
+        border-color: #2874f0;
+    }
+
+    .btn-outline-primary:hover {
+        background-color: #2874f0;
+        border-color: #2874f0;
+        color: white;
+    }
+
+    /* Nav tabs */
+    .nav-tabs .nav-link {
+        color: #6c757d;
+        border: none;
+        padding: 0.75rem 1.5rem;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #2874f0;
+        border-bottom: 2px solid #2874f0;
+        background-color: transparent;
+    }
+
+    /* Table styling */
+    .table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+
+    /* Accordion */
+    .accordion-button:not(.collapsed) {
+        background-color: rgba(40, 116, 240, 0.1);
+        color: #2874f0;
+    }
+
+    /* Loading overlay */
+    #loadingOverlay {
+        background-color: rgba(255, 255, 255, 0.95);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+
+        .col-lg-5,
+        .col-lg-4,
+        .col-lg-3 {
+            margin-bottom: 20px;
+        }
+
+        .d-flex.justify-content-between {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .d-flex.justify-content-between>div {
+            width: 100%;
+        }
+
+        .btn-lg {
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+        }
+
+        .thumbnail-gallery {
+            justify-content: center;
+        }
+
+        #mainImage {
+            height: 300px !important;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1rem;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-size: 1.25rem;
+        }
+
+        .btn-group {
+            width: 100%;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+        }
+
+        .d-flex.flex-wrap.gap-3 {
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentRotation = 0;
+    let current360Index = 0;
+    let zoomLevel = 1;
+
+    // Change main image when thumbnail is clicked
+    function changeImage(imageUrl) {
+        const mainImage = document.getElementById('currentImage');
+        mainImage.src = imageUrl;
+
+        // Update active thumbnail
+        document.querySelectorAll('.thumbnail').forEach(thumb => {
+            thumb.classList.remove('active');
+        });
+        event.currentTarget.classList.add('active');
+    }
+
+    // Zoom in/out functionality
+    function zoomIn() {
+        const image = document.getElementById('currentImage');
+        zoomLevel += 0.2;
+        if (zoomLevel > 3) zoomLevel = 1;
+
+        image.style.transform = `scale(${zoomLevel})`;
+
+        // Show zoom level
+        showToast(`Zoom: ${Math.round(zoomLevel * 100)}%`, 'info');
+    }
+
+    // Rotate image
+    function rotateImage() {
+        const image = document.getElementById('currentImage');
+        currentRotation += 90;
+        image.style.transform = `rotate(${currentRotation}deg) scale(${zoomLevel})`;
+    }
+
+    // 360° view rotation
+    function rotate360(direction) {
+        const view = document.getElementById('threeSixtyView');
+        const images = view.children;
+        const totalImages = images.length;
+
+        if (direction === 'next') {
+            current360Index = (current360Index + 1) % totalImages;
+        } else {
+            current360Index = (current360Index - 1 + totalImages) % totalImages;
+        }
+
+        view.style.transform = `translateX(-${current360Index * 200}px)`;
+    }
+
+    // Quantity controls
+    function decreaseQuantity() {
+        const input = document.getElementById('quantityInput');
+        let value = parseInt(input.value);
+        if (value > 1) {
+            input.value = value - 1;
+        }
+    }
+
+    function increaseQuantity() {
+        const input = document.getElementById('quantityInput');
+        let value = parseInt(input.value);
+        const max = parseInt(input.max);
+        if (value < max) {
+            input.value = value + 1;
+        } else {
+            showToast(`Maximum ${max} per order`, 'warning');
+        }
+    }
+
+    // Check delivery by pincode
+    function checkDelivery() {
+        const pincode = document.getElementById('pincodeInput').value;
+        const deliveryInfo = document.getElementById('deliveryInfo');
+
+        if (pincode.length === 6 && /^\d+$/.test(pincode)) {
+            // Simulate API call
+            setTimeout(() => {
+                deliveryInfo.innerHTML = `
+                    <p class="mb-1">
+                        <i class="fas fa-map-marker-alt text-success me-1"></i>
+                        Delivery to <strong>${pincode}</strong>
+                    </p>
+                    <p class="mb-1">
+                        <i class="fas fa-calendar-alt text-success me-1"></i>
+                        Expected delivery: <strong>3-5 business days</strong>
+                    </p>
+                    <p class="mb-0">
+                        <i class="fas fa-money-bill-wave text-success me-1"></i>
+                        Free delivery available
+                    </p>
+                `;
+                showToast('Delivery information updated', 'success');
+            }, 500);
+        } else {
+            showToast('Please enter a valid 6-digit pincode', 'error');
+        }
+    }
+
+    // Add to cart
+    function addToCart(buyNow = false) {
+        const quantity = document.getElementById('quantityInput').value;
+        const productId = {{ product.id }
+    };
+    const variant = document.querySelector('input[name="productVariant"]:checked')?.value;
+
+    // Show loading
+    showLoading();
+
+    // Prepare form data
+    const formData = new FormData();
+    formData.append('quantity', quantity);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    if (variant) {
+        formData.append('variant', variant);
+    }
+
+    // Send request
+    fetch(`/cart/add/${productId}/`, {
+        method: 'POST',
+        body: formData
+    })
+        .then(response => {
+            if (response.ok) {
+                hideLoading();
+                showToast('Added to cart successfully!', 'success');
+
+                // Update cart badge
+                updateCartBadge();
+
+                // Redirect to cart if buy now
+                if (buyNow) {
+                    setTimeout(() => {
+                        window.location.href = '/cart/';
+                    }, 1000);
+                }
+            } else {
+                throw new Error('Failed to add to cart');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            showToast('Error adding to cart', 'error');
+            console.error('Error:', error);
+        });
+    }
+
+    // Add to wishlist
+    function addToWishlist() {
+        const productId = {{ product.id }
+    };
+
+    fetch(`/wishlist/add/${productId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json',
+        },
+    })
+        .then(response => {
+            if (response.ok) {
+                showToast('Added to wishlist!', 'success');
+            } else {
+                showToast('Please login to add to wishlist', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Error adding to wishlist', 'error');
+        });
+    }
+
+    // Add to compare
+    function addToCompare() {
+        const productId = {{ product.id }
+    };
+    const productName = '{{ product.name|escapejs }}';
+    const productImage = '{% if product.image %}{{ product.image.url }}{% endif %}';
+    const productPrice = {{ product.final_price }};
+
+    // Get existing comparison from localStorage
+    let comparison = JSON.parse(localStorage.getItem('productComparison') || '[]');
+
+    // Check if product already exists
+    if (comparison.some(item => item.id === productId)) {
+        showToast('Product already in comparison', 'info');
+        return;
+    }
+
+    // Add product to comparison
+    comparison.push({
+        id: productId,
+        name: productName,
+        image: productImage,
+        price: productPrice,
+        url: window.location.href
+    });
+
+    // Limit to 4 products
+    if (comparison.length > 4) {
+        comparison.shift();
+        showToast('Maximum 4 products can be compared', 'warning');
+    }
+
+    // Save to localStorage
+    localStorage.setItem('productComparison', JSON.stringify(comparison));
+
+    showToast('Added to comparison', 'success');
+
+    // Update compare button if exists
+    const compareBtn = document.querySelector('.btn[onclick*="compare"]');
+    if (compareBtn) {
+        compareBtn.innerHTML = `<i class="fas fa-exchange-alt me-1"></i> COMPARE (${comparison.length})`;
+    }
+    }
+
+    // Share product
+    function shareProduct() {
+        const modal = new bootstrap.Modal(document.getElementById('shareModal'));
+        modal.show();
+    }
+
+    function shareOnFacebook() {
+        const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`;
+        window.open(url, '_blank', 'width=600,height=400');
+    }
+
+    function shareOnTwitter() {
+        const text = `Check out ${encodeURIComponent('{{ product.name }}')} on Flipkart Clone!`;
+        const url = `https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(window.location.href)}`;
+        window.open(url, '_blank', 'width=600,height=400');
+    }
+
+    function shareOnWhatsApp() {
+        const text = `Check out ${encodeURIComponent('{{ product.name }}')} on Flipkart Clone! ${window.location.href}`;
+        const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'width=600,height=400');
+    }
+
+    function copyShareUrl() {
+        const shareUrl = document.getElementById('shareUrl');
+        shareUrl.select();
+        shareUrl.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        showToast('Link copied to clipboard!', 'success');
+    }
+
+    // Notify when available
+    function notifyWhenAvailable() {
+        const modal = new bootstrap.Modal(document.getElementById('notifyModal'));
+        modal.show();
+    }
+
+    function submitNotify() {
+        const email = document.getElementById('notifyEmail').value;
+
+        if (!validateEmail(email)) {
+            showToast('Please enter a valid email address', 'error');
+            return;
+        }
+
+        fetch('/notify/add/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: JSON.stringify({
+                product_id: {{ product.id }},
+            email: email
+            })
+        })
+        .then(response => {
+                if (response.ok) {
+                    showToast('We will notify you when this product is back in stock!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('notifyModal')).hide();
+                }
+            })
+        .catch(error => {
+            showToast('Error submitting notification request', 'error');
+            console.error('Error:', error);
+        });
+    }
+
+    // View seller profile
+    function viewSellerProfile() {
+        // In a real app, this would redirect to seller profile page
+        window.open('/seller/flipkart-clone-store/', '_blank');
+    }
+
+    // Vote helpful/unhelpful for reviews
+    function voteHelpful(reviewId) {
+        fetch(`/reviews/${reviewId}/helpful/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json',
+            },
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById(`helpful-${reviewId}`).textContent = data.helpful_count;
+                    showToast('Thanks for your feedback!', 'success');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error submitting vote', 'error');
+            });
+    }
+
+    function voteUnhelpful(reviewId) {
+        fetch(`/reviews/${reviewId}/unhelpful/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json',
+            },
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById(`unhelpful-${reviewId}`).textContent = data.unhelpful_count;
+                    showToast('Thanks for your feedback!', 'success');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error submitting vote', 'error');
+            });
+    }
+
+    // Helper functions
+    function showToast(message, type = 'info') {
+        // Create toast element
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+
+        // Add to container
+        const container = document.getElementById('toastContainer') || createToastContainer();
+        container.appendChild(toast);
+
+        // Initialize and show toast
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+
+        // Remove after hide
+        toast.addEventListener('hidden.bs.toast', function () {
+            toast.remove();
+        });
+    }
+
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        container.style.zIndex = '9999';
+        document.body.appendChild(container);
+        return container;
+    }
+
+    function showLoading() {
+        let overlay = document.getElementById('loadingOverlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'loadingOverlay';
+            overlay.className = 'position-fixed top-0 start-0 w-100 h-100 bg-white d-flex flex-column justify-content-center align-items-center';
+            overlay.style.zIndex = '9999';
+            overlay.style.opacity = '0.9';
+            overlay.innerHTML = `
+                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h4 class="text-primary">Processing...</h4>
+                <p class="text-muted">Please wait</p>
+            `;
+            document.body.appendChild(overlay);
+        }
+        overlay.classList.remove('d-none');
+    }
+
+    function hideLoading() {
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            overlay.classList.add('d-none');
+        }
+    }
+
+    function updateCartBadge() {
+        // Update cart badge in navbar
+        const badge = document.querySelector('.cart-badge');
+        if (badge) {
+            const currentCount = parseInt(badge.textContent) || 0;
+            badge.textContent = currentCount + parseInt(document.getElementById('quantityInput').value);
+        }
+    }
+
+    function validateEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Initialize image gallery drag/swipe
+        const mainImage = document.getElementById('mainImage');
+        if (mainImage) {
+            let startX = 0;
+            let startY = 0;
+
+            mainImage.addEventListener('touchstart', function (e) {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            });
+
+            mainImage.addEventListener('touchmove', function (e) {
+                if (!startX || !startY) return;
+
+                const diffX = startX - e.touches[0].clientX;
+                const diffY = startY - e.touches[0].clientY;
+
+                if (Math.abs(diffX) > Math.abs(diffY)) {
+                    // Horizontal swipe - rotate 360 view
+                    if (diffX > 0) {
+                        rotate360('next');
+                    } else {
+                        rotate360('prev');
+                    }
+                }
+
+                startX = null;
+                startY = null;
+                e.preventDefault();
+            });
+        }
+
+        // Auto-check delivery for default pincode
+        setTimeout(() => {
+            checkDelivery();
+        }, 1000);
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section mb-5">
+    <div id="carouselExample" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-inner rounded">
+            <div class="carousel-item active"
+                style="height: 400px; background-image: url('https://i.pinimg.com/1200x/5c/d2/15/5cd215476731a014f346de752a932119.jpg'); background-size: cover;">
+            </div>
+
+            <div class="carousel-item"
+                style="height: 400px; background-image: url('https://i.pinimg.com/1200x/09/cd/31/09cd3118f9af1e8211b9bffc7b994825.jpg'); background-size: cover;">
+            </div>
+
+            <div class="carousel-item"
+                style="height: 400px; background-image: url('https://i.pinimg.com/1200x/bc/47/4a/bc474a25a0ae21df0dc3bdf388a593e2.jpg'); background-size: cover;">
+            </div>
+
+            <div class="carousel-item"
+                style="height: 400px; background-image: url('https://i.pinimg.com/1200x/d7/5f/61/d75f619e75130a7b98d559fdab4a911e.jpg'); background-size: cover;">
+            </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#carouselExample" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carouselExample" data-bs-slide="next">
+            <span class="carousel-control-next-icon"></span>
+        </button>
+    </div>
+</div>
+
+<!-- Featured Categories -->
+<div class="categories mb-5">
+    <h2 class="mb-4">Shop by Category</h2>
+    <div class="row">
+        {% for category in categories %}
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <a href="{{ category.get_absolute_url }}" class="text-decoration-none">
+                <div class="card category-card h-100 text-center">
+                    <div class="card-body">
+                        {% if category.image %}
+                        <img src="{{ category.image }}" alt="{{ category.name }}" class="img-fluid mb-2"
+                            style="height: 100px;">
+                        {% else %}
+                        <i class="fas fa-box fa-3x mb-2 text-primary"></i>
+                        {% endif %}
+                        <h6 class="card-title">{{ category.name }}</h6>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+
+
+
+    <!-- Featured Products -->
+    <div class="featured-products mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Featured Products</h2>
+            <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary">View All</a>
+        </div>
+        <div class="row">
+            {% for product in featured_products %}
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <div class="card product-card h-100">
+                    {% if product.image %}
+                    <img src="{{ product.image_url }}" class="card-img-top product-img p-3" alt="{{ product.name }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ product.name|truncatechars:50 }}</h6>
+                        <p class="card-text">
+                            <span class="fs-5 fw-bold">₹{{ product.final_price }}</span>
+                            {% if product.discount_price %}
+                            <span class="original-price ms-2">₹{{ product.price }}</span>
+                            <span class="discount-percentage ms-2">{{ product.discount_percentage }}% off</span>
+                            {% endif %}
+                        </p>
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ product.get_absolute_url }}" class="btn btn-outline-primary btn-sm">View
+                                Details</a>
+                            <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-cart-plus"></i> Add
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Discounted Products -->
+    <div class="discounted-products">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-danger">Best Deals</h2>
+            <a href="{% url 'products:product_list' %}?sort=discount" class="btn btn-outline-danger">View All Deals</a>
+        </div>
+        <div class="row">
+            {% for product in discounted_products %}
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <div class="card product-card h-100 border-danger">
+                    <span class="position-absolute top-0 start-0 badge bg-danger">Hot Deal</span>
+                    {% if product.image %}
+                    <img src="{{ product.image_url }}" class="card-img-top product-img p-3" alt="{{ product.name }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ product.name|truncatechars:50 }}</h6>
+                        <p class="card-text">
+                            <span class="fs-5 fw-bold">₹{{ product.final_price }}</span>
+                            <span class="original-price ms-2">₹{{ product.price }}</span>
+                            <span class="discount-percentage ms-2">{{ product.discount_percentage }}% off</span>
+                        </p>
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ product.get_absolute_url }}" class="btn btn-outline-danger btn-sm">View
+                                Details</a>
+                            <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="fas fa-bolt"></i> Buy Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endblock %}

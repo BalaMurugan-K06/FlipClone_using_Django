@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h2 class="mb-4">Secure Payment</h2>
+
+            <!-- Order Summary -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Order Summary (ID: {{ order.order_id }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal</span>
+                        <span>₹{{ order.subtotal }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping</span>
+                        <span class="text-success">{% if order.shipping_charge == 0 %}Free{% else %}₹{{
+                            order.shipping_charge }}{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>GST (18%)</span>
+                        <span>₹{{ order.tax }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total Amount</strong>
+                        <strong class="text-primary fs-5">₹{{ order.total }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Options -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Choose Payment Method</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form action="{% url 'orders:payment' order.order_id %}" method="post" id="paymentForm">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <div class="form-check p-3 border rounded mb-2 bg-light">
+                                <input class="form-check-input" type="radio" name="payment_method" id="card"
+                                    value="Card" checked>
+                                <label class="form-check-label w-100 d-flex justify-content-between align-items-center"
+                                    for="card">
+                                    <span>
+                                        <i class="fas fa-credit-card me-2"></i> Credit / Debit Card
+                                    </span>
+                                    <div>
+                                        <i class="fab fa-cc-visa fa-lg me-1 text-primary"></i>
+                                        <i class="fab fa-cc-mastercard fa-lg text-danger"></i>
+                                    </div>
+                                </label>
+
+                                <!-- Fake Card Form (Hidden logic via JS or just visual) -->
+                                <div class="mt-3 ps-4" id="cardDetails">
+                                    <div class="row g-2">
+                                        <div class="col-12">
+                                            <input type="text" class="form-control" placeholder="Card Number" required
+                                                value="4242 4242 4242 4242">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="text" class="form-control" placeholder="MM/YY" required
+                                                value="12/28">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="text" class="form-control" placeholder="CVV" required
+                                                value="123">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-check p-3 border rounded mb-2">
+                                <input class="form-check-input" type="radio" name="payment_method" id="upi" value="UPI">
+                                <label class="form-check-label w-100" for="upi">
+                                    <i class="fas fa-mobile-alt me-2"></i> UPI (Google Pay / PhonePe)
+                                </label>
+                            </div>
+
+                            <div class="form-check p-3 border rounded">
+                                <input class="form-check-input" type="radio" name="payment_method" id="cod" value="COD">
+                                <label class="form-check-label w-100" for="cod">
+                                    <i class="fas fa-money-bill-wave me-2"></i> Cash on Delivery
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-warning btn-lg fw-bold" id="payBtn">
+                                Pay ₹{{ order.total }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="text-center mt-3 text-muted small">
+                <i class="fas fa-lock me-1"></i> 100% Secure Transaction
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    const payBtn = document.getElementById('payBtn');
+    const paymentForm = document.getElementById('paymentForm');
+    const radios = document.getElementsByName('payment_method');
+    const cardDetails = document.getElementById('cardDetails');
+
+    radios.forEach(radio => {
+        radio.addEventListener('change', function () {
+            if (this.value === 'Card') {
+                cardDetails.style.display = 'block';
+                payBtn.innerText = 'Pay ₹{{ order.total }}';
+            } else if (this.value === 'COD') {
+                cardDetails.style.display = 'none';
+                payBtn.innerText = 'Confirm Order';
+            } else {
+                cardDetails.style.display = 'none';
+                payBtn.innerText = 'Pay via UPI';
+            }
+        });
+    });
+
+    paymentForm.addEventListener('submit', function (e) {
+        // Simple simulation delay
+        e.preventDefault();
+        const originalText = payBtn.innerText;
+        payBtn.disabled = true;
+        payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+        setTimeout(() => {
+            this.submit();
+        }, 1500);
+    });
+</script>
+{% endblock %}
+{% endblock %}

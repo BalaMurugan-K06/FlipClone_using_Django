@@ -1,0 +1,1875 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+    {% if category %}{{ category.name }} - {% endif %}
+    {% if query %}Search: "{{ query }}" - {% endif %}
+    Products - Flipkart Clone
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid my-4">
+    <!-- Breadcrumb -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">All Products</a></li>
+                    {% if category %}
+                    <li class="breadcrumb-item active">{{ category.name }}</li>
+                    {% elif query %}
+                    <li class="breadcrumb-item active">Search Results</li>
+                    {% endif %}
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            {% if query %}
+                            <h1 class="mb-2">Search Results for "{{ query }}"</h1>
+                            <p class="text-muted mb-0">
+                                Found {{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }}
+                            </p>
+                            {% elif category %}
+                            <div class="d-flex align-items-center">
+                                {% if category.image %}
+                                <div class="me-3" style="width: 80px; height: 80px;">
+                                    <img src="{{ category.image_url }}" 
+                                         alt="{{ category.name }}" 
+                                         class="img-fluid rounded">
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <h1 class="mb-2">{{ category.name }}</h1>
+                                    <p class="text-muted mb-0">
+                                        {{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }} available
+                                    </p>
+                                </div>
+                            </div>
+                            {% else %}
+                            <h1 class="mb-2">All Products</h1>
+                            <p class="text-muted mb-0">
+                                Browse our wide range of products
+                            </p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="d-inline-block">
+                                <span class="badge bg-primary fs-6 px-3 py-2">
+                                    {% if category %}
+                                    {{ category.name }}
+                                    {% elif query %}
+                                    Search Results
+                                    {% else %}
+                                    All Products
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar: Filters -->
+        <div class="col-lg-3 col-md-4">
+            <!-- Categories -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-list text-primary me-2"></i>
+                        Categories
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'products:product_list' %}" 
+                           class="list-group-item list-group-item-action {% if not category %}active{% endif %}">
+                            All Categories
+                            <span class="badge bg-light text-dark float-end">
+                                {{ total_products }}
+                            </span>
+                        </a>
+                        {% for cat in categories %}
+                        <a href="{{ cat.get_absolute_url }}" 
+                           class="list-group-item list-group-item-action {% if category and category.id == cat.id %}active{% endif %}">
+                            {{ cat.name }}
+                            <span class="badge bg-light text-dark float-end">
+                                {{ cat.products.count }}
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price Filter -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-tag text-primary me-2"></i>
+                        Price
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="price-range-slider mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span id="priceMinValue">₹0</span>
+                            <span id="priceMaxValue">₹50,000+</span>
+                        </div>
+                        <input type="range" class="form-range" min="0" max="50000" step="1000" 
+                               id="priceSlider" oninput="updatePriceSlider()">
+                    </div>
+                    <div class="price-buttons">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="setPriceRange(0, 1000)">
+                                    Under ₹1000
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="setPriceRange(1000, 5000)">
+                                    ₹1K-5K
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="setPriceRange(5000, 10000)">
+                                    ₹5K-10K
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="setPriceRange(10000, 20000)">
+                                    ₹10K-20K
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="setPriceRange(20000, 50000)">
+                                    ₹20K-50K
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="setPriceRange(50000, 100000)">
+                                    ₹50K+
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-primary btn-sm w-100" onclick="applyPriceFilter()">
+                            Apply Price Filter
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Brands Filter -->
+            {% if brands %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-copyright text-primary me-2"></i>
+                        Brands
+                    </h6>
+                    <button class="btn btn-link btn-sm p-0" onclick="clearBrands()">Clear</button>
+                </div>
+                <div class="card-body">
+                    <div class="brands-filter">
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control form-control-sm" 
+                                   placeholder="Search brand..." 
+                                   id="brandSearch" onkeyup="searchBrands()">
+                        </div>
+                        <div class="brands-list" style="max-height: 200px; overflow-y: auto;">
+                            {% for brand in brands %}
+                            <div class="form-check mb-2 brand-item">
+                                <input class="form-check-input" type="checkbox" 
+                                       id="brand_{{ forloop.counter }}" 
+                                       value="{{ brand }}" 
+                                       onchange="filterProducts()">
+                                <label class="form-check-label" for="brand_{{ forloop.counter }}">
+                                    {{ brand }}
+                                    <span class="text-muted small">({{ brand.count }})</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Discount Filter -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-percentage text-primary me-2"></i>
+                        Discount
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="discount-options">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="discount_10" value="10" onchange="filterProducts()">
+                            <label class="form-check-label" for="discount_10">
+                                10% and above
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="discount_20" value="20" onchange="filterProducts()">
+                            <label class="form-check-label" for="discount_20">
+                                20% and above
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="discount_30" value="30" onchange="filterProducts()">
+                            <label class="form-check-label" for="discount_30">
+                                30% and above
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="discount_40" value="40" onchange="filterProducts()">
+                            <label class="form-check-label" for="discount_40">
+                                40% and above
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="discount_50" value="50" onchange="filterProducts()">
+                            <label class="form-check-label" for="discount_50">
+                                50% and above
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Ratings -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-star text-primary me-2"></i>
+                        Customer Ratings
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="rating-options">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="rating_4" value="4" onchange="filterProducts()">
+                            <label class="form-check-label" for="rating_4">
+                                <span class="text-warning">
+                                    ★★★★★
+                                </span>
+                                4 & above
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="rating_3" value="3" onchange="filterProducts()">
+                            <label class="form-check-label" for="rating_3">
+                                <span class="text-warning">
+                                    ★★★★☆
+                                </span>
+                                3 & above
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="rating_2" value="2" onchange="filterProducts()">
+                            <label class="form-check-label" for="rating_2">
+                                <span class="text-warning">
+                                    ★★★☆☆
+                                </span>
+                                2 & above
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" 
+                                   id="rating_1" value="1" onchange="filterProducts()">
+                            <label class="form-check-label" for="rating_1">
+                                <span class="text-warning">
+                                    ★★☆☆☆
+                                </span>
+                                1 & above
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Availability -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-box text-primary me-2"></i>
+                        Availability
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" 
+                               id="inStock" checked onchange="filterProducts()">
+                        <label class="form-check-label" for="inStock">
+                            Include Out of Stock
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clear Filters -->
+            <div class="d-grid">
+                <button class="btn btn-outline-danger" onclick="clearAllFilters()">
+                    <i class="fas fa-times-circle"></i> Clear All Filters
+                </button>
+            </div>
+
+            <!-- Banner Ad -->
+            <div class="card shadow-sm mt-4 d-none d-md-block">
+                <div class="card-body p-0">
+                    <a href="#" class="d-block">
+                        <img src="https://via.placeholder.com/300x250/2874f0/ffffff?text=Special+Offer" 
+                             alt="Special Offer" class="img-fluid rounded">
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content: Products -->
+        <div class="col-lg-9 col-md-8">
+            <!-- Products Header -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <div class="d-flex align-items-center">
+                                <span class="me-3">Sort by:</span>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" 
+                                            id="sortDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                        {% if sort_by == 'name' or not sort_by %}Relevance
+                                        {% elif sort_by == 'price_low' %}Price: Low to High
+                                        {% elif sort_by == 'price_high' %}Price: High to Low
+                                        {% elif sort_by == 'newest' %}Newest First
+                                        {% elif sort_by == 'discount' %}Best Discount
+                                        {% else %}Relevance{% endif %}
+                                    </button>
+                                    <ul class="dropdown-menu" aria-labelledby="sortDropdown">
+                                        <li>
+                                            <a class="dropdown-item {% if sort_by == 'name' or not sort_by %}active{% endif %}" 
+                                               href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}sort=name">
+                                                Relevance
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item {% if sort_by == 'price_low' %}active{% endif %}" 
+                                               href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}sort=price_low">
+                                                Price: Low to High
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item {% if sort_by == 'price_high' %}active{% endif %}" 
+                                               href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}sort=price_high">
+                                                Price: High to Low
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item {% if sort_by == 'newest' %}active{% endif %}" 
+                                               href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}sort=newest">
+                                                Newest First
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item {% if sort_by == 'discount' %}active{% endif %}" 
+                                               href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}sort=discount">
+                                                Best Discount
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="text-muted">
+                                    <span id="filteredCount">{{ page_obj.paginator.count }}</span> of 
+                                    <span id="totalCount">{{ total_products }}</span> products
+                                </div>
+                                <div class="view-options">
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-outline-secondary active" 
+                                                onclick="changeView('grid')" id="gridViewBtn">
+                                            <i class="fas fa-th-large"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" 
+                                                onclick="changeView('list')" id="listViewBtn">
+                                            <i class="fas fa-list"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Filters -->
+            {% if query or category or sort_by %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-body py-2">
+                    <div class="d-flex flex-wrap align-items-center">
+                        <span class="me-2">Active filters:</span>
+                        {% if query %}
+                        <span class="badge bg-primary me-2 mb-1">
+                            Search: {{ query }}
+                            <button class="btn-close btn-close-white ms-1" style="font-size: 0.5rem;" 
+                                    onclick="window.location.href='{% url 'products:product_list' %}{% if category %}?category={{ category.slug }}{% endif %}'"></button>
+                        </span>
+                        {% endif %}
+                        {% if category %}
+                        <span class="badge bg-primary me-2 mb-1">
+                            Category: {{ category.name }}
+                            <button class="btn-close btn-close-white ms-1" style="font-size: 0.5rem;" 
+                                    onclick="window.location.href='{% url 'products:product_list' %}{% if query %}?q={{ query }}{% endif %}'"></button>
+                        </span>
+                        {% endif %}
+                        {% if sort_by and sort_by != 'name' %}
+                        <span class="badge bg-info me-2 mb-1">
+                            Sorted: {{ sort_by|title }}
+                            <button class="btn-close btn-close-white ms-1" style="font-size: 0.5rem;" 
+                                    onclick="window.location.href='?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}{% endif %}'"></button>
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Products Grid/List -->
+            <div id="productsContainer" class="row view-grid">
+                {% for product in page_obj %}
+                <div class="col-xl-3 col-lg-4 col-md-6 mb-4 product-card" 
+                     data-price="{{ product.final_price }}"
+                     data-discount="{{ product.discount_percentage|default:0 }}"
+                     data-brand="{{ product.brand|default:'' }}"
+                     data-rating="{{ product.average_rating|default:0 }}"
+                     data-stock="{{ product.stock }}"
+                     data-date="{{ product.created|date:'Y-m-d' }}"
+                     data-name="{{ product.name|lower }}">
+                    <div class="card h-100 product-card-inner">
+                        <!-- Product Badges -->
+                        <div class="product-badges">
+                            {% if product.discount_percentage >= 50 %}
+                            <span class="badge bg-danger">HOT DEAL</span>
+                            {% elif product.discount_percentage >= 30 %}
+                            <span class="badge bg-success">SAVE {{ product.discount_percentage }}%</span>
+                            {% elif product.discount_percentage >= 10 %}
+                            <span class="badge bg-warning">{{ product.discount_percentage }}% OFF</span>
+                            {% endif %}
+                            {% if product.stock <= 10 and product.stock > 0 %}
+                            <span class="badge bg-info">Only {{ product.stock }} left</span>
+                            {% endif %}
+                            {% if product.created|timesince < "7 days" %}
+                            <span class="badge bg-primary">NEW</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Product Image -->
+                        <a href="{{ product.get_absolute_url }}" class="d-block text-center p-3">
+                            {% if product.image %}
+                            <img src="{{ product.image_url }}" 
+                                 alt="{{ product.name }}" 
+                                 class="img-fluid product-image" 
+                                 style="height: 200px; object-fit: contain;">
+                            {% else %}
+                            <div class="bg-light d-flex align-items-center justify-content-center" 
+                                 style="height: 200px;">
+                                <i class="fas fa-image fa-3x text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </a>
+
+                        <!-- Product Details -->
+                        <div class="card-body">
+                            <!-- Brand -->
+                            {% if product.brand %}
+                            <p class="text-muted small mb-1">{{ product.brand }}</p>
+                            {% endif %}
+
+                            <!-- Product Name -->
+                            <h6 class="card-title product-name">
+                                <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark">
+                                    {{ product.name|truncatechars:60 }}
+                                </a>
+                            </h6>
+
+                            <!-- Rating -->
+                            {% if product.average_rating %}
+                            <div class="mb-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="text-warning">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= product.average_rating|floatformat:0 %}
+                                                <i class="fas fa-star"></i>
+                                            {% else %}
+                                                <i class="far fa-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <span class="ms-2 small text-muted">
+                                        ({{ product.reviews.count|default:0 }})
+                                    </span>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- Price -->
+                            <div class="mb-3">
+                                <h5 class="text-danger mb-1">₹{{ product.final_price }}</h5>
+                                {% if product.discount_price %}
+                                <div class="d-flex align-items-center">
+                                    <span class="text-muted text-decoration-line-through small me-2">
+                                        ₹{{ product.price }}
+                                    </span>
+                                    <span class="badge bg-success small">
+                                        {{ product.discount_percentage }}% off
+                                    </span>
+                                </div>
+                                {% endif %}
+                                {% if product.stock > 0 %}
+                                <p class="text-success small mb-0">
+                                    <i class="fas fa-shipping-fast"></i> Free delivery
+                                </p>
+                                {% else %}
+                                <p class="text-danger small mb-0">
+                                    <i class="fas fa-times-circle"></i> Out of stock
+                                </p>
+                                {% endif %}
+                            </div>
+
+                            <!-- Features -->
+                            <div class="product-features d-none d-md-block">
+                                <ul class="list-unstyled small text-muted mb-3">
+                                    {% if product.description %}
+                                    <li class="mb-1">{{ product.description|truncatechars:80 }}</li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-flex justify-content-between">
+                                {% if product.stock > 0 %}
+                                <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-cart-plus"></i> Add
+                                    </button>
+                                </form>
+                                {% else %}
+                                <button class="btn btn-secondary btn-sm" disabled>
+                                    <i class="fas fa-ban"></i> Out of Stock
+                                </button>
+                                {% endif %}
+                                <div>
+                                    <button class="btn btn-outline-secondary btn-sm" 
+                                            onclick="addToWishlist({{ product.id }})"
+                                            title="Add to Wishlist">
+                                        <i class="far fa-heart"></i>
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-sm" 
+                                            onclick="addToCompare({{ product.id }})"
+                                            title="Compare">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-sm d-none d-md-inline-block" 
+                                            onclick="quickView({{ product.id }})"
+                                            title="Quick View">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <!-- No Products Found -->
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-body text-center py-5">
+                            <div class="mb-4">
+                                {% if query %}
+                                <i class="fas fa-search fa-5x text-muted"></i>
+                                {% else %}
+                                <i class="fas fa-box-open fa-5x text-muted"></i>
+                                {% endif %}
+                            </div>
+                            <h3 class="mb-3">
+                                {% if query %}
+                                No Products Found
+                                {% else %}
+                                No Products Available
+                                {% endif %}
+                            </h3>
+                            <p class="text-muted mb-4">
+                                {% if query %}
+                                Sorry, we couldn't find any products matching "{{ query }}"
+                                {% else %}
+                                There are no products available in this category.
+                                {% endif %}
+                            </p>
+                            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                                <a href="{% url 'products:product_list' %}" class="btn btn-primary">
+                                    <i class="fas fa-home"></i> Browse All Products
+                                </a>
+                                <button class="btn btn-outline-primary" onclick="clearAllFilters()">
+                                    <i class="fas fa-filter"></i> Clear Filters
+                                </button>
+                                {% if query %}
+                                <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i> Clear Search
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category.slug }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category.slug }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for i in page_obj.paginator.page_range %}
+                        {% if page_obj.number == i %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ i }}</span>
+                        </li>
+                        {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category.slug }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}">{{ i }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category.slug }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category.slug }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <p class="text-center text-muted small mt-2">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    • {{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }}
+                </p>
+            </nav>
+            {% endif %}
+
+            <!-- Category Description -->
+            {% if category and category.description %}
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h5 class="mb-3">About {{ category.name }}</h5>
+                    <p class="text-muted">{{ category.description }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recently Viewed -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">
+                <i class="fas fa-history text-primary me-2"></i>
+                Recently Viewed
+            </h3>
+            <div class="row" id="recentlyViewed">
+                <!-- Will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Categories -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">
+                <i class="fas fa-fire text-danger me-2"></i>
+                Top Categories
+            </h3>
+            <div class="row">
+                {% for cat in categories|slice:":6" %}
+                <div class="col-md-2 col-sm-4 col-6 mb-3">
+                    <a href="{{ cat.get_absolute_url }}" class="text-decoration-none">
+                        <div class="card h-100 text-center">
+                            <div class="card-body">
+                                {% if cat.image %}
+                                <img src="{{ cat.image_url }}" alt="{{ cat.name }}" 
+                                     class="img-fluid mb-2" style="height: 80px; object-fit: contain;">
+                                {% else %}
+                                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2" 
+                                     style="width: 80px; height: 80px;">
+                                    <i class="fas fa-box fa-2x text-muted"></i>
+                                </div>
+                                {% endif %}
+                                <h6 class="card-title mb-0">{{ cat.name }}</h6>
+                                <p class="text-muted small mb-0">{{ cat.products.count }} products</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick View Modal -->
+<div class="modal fade" id="quickViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quick View</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="quickViewContent">
+                <!-- Content will be loaded via AJAX -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="addToCartFromQuickView()">
+                    <i class="fas fa-cart-plus"></i> Add to Cart
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="viewFullDetails()">
+                    <i class="fas fa-external-link-alt"></i> View Details
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Compare Modal -->
+<div class="modal fade" id="compareModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-exchange-alt me-2"></i>
+                    Compare Products
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="compareProducts" class="table-responsive">
+                    <!-- Comparison table will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" onclick="clearComparison()">
+                    <i class="fas fa-trash"></i> Clear All
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-white d-none" 
+     style="z-index: 9999; opacity: 0.9;">
+    <div class="d-flex flex-column justify-content-center align-items-center h-100">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary">Loading...</h4>
+        <p class="text-muted">Please wait</p>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999;"></div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom styles for product list page */
+    .card {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+    
+    .product-card-inner {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .product-badges {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 1;
+    }
+    
+    .product-badges .badge {
+        margin-right: 5px;
+        margin-bottom: 5px;
+        font-size: 0.7rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .product-image {
+        transition: transform 0.3s ease;
+    }
+    
+    .product-card-inner:hover .product-image {
+        transform: scale(1.05);
+    }
+    
+    /* Price range slider */
+    .price-range-slider input[type="range"] {
+        width: 100%;
+    }
+    
+    /* View options */
+    .view-options .btn.active {
+        background-color: #2874f0;
+        color: white;
+        border-color: #2874f0;
+    }
+    
+    /* Grid/List view */
+    .view-grid .product-card {
+        display: block;
+    }
+    
+    .view-list .product-card {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    .view-list .product-card-inner {
+        display: flex;
+        flex-direction: row;
+        height: 200px;
+    }
+    
+    .view-list .product-card-inner > a {
+        width: 200px;
+        flex-shrink: 0;
+        padding: 1rem;
+    }
+    
+    .view-list .card-body {
+        flex: 1;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    
+    .view-list .product-features {
+        display: block !important;
+    }
+    
+    /* Badge colors */
+    .badge.bg-danger {
+        background-color: #dc3545 !important;
+    }
+    
+    .badge.bg-success {
+        background-color: #28a745 !important;
+    }
+    
+    .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #000 !important;
+    }
+    
+    .badge.bg-info {
+        background-color: #17a2b8 !important;
+    }
+    
+    .badge.bg-primary {
+        background-color: #2874f0 !important;
+    }
+    
+    /* Text colors */
+    .text-danger {
+        color: #2874f0 !important;
+    }
+    
+    .text-warning {
+        color: #ffc107 !important;
+    }
+    
+    /* Button styling */
+    .btn-primary {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    .btn-primary:hover {
+        background-color: #1c5dc1;
+        border-color: #1c5dc1;
+    }
+    
+    .btn-outline-primary {
+        color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    .btn-outline-primary:hover {
+        background-color: #2874f0;
+        border-color: #2874f0;
+        color: white;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    /* Pagination */
+    .page-link {
+        color: #2874f0;
+        border: 1px solid #dee2e6;
+    }
+    
+    .page-link:hover {
+        color: #1c5dc1;
+        background-color: #e9ecef;
+        border-color: #dee2e6;
+    }
+    
+    .page-item.active .page-link {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    /* List group */
+    .list-group-item.active {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    /* Form check */
+    .form-check-input:checked {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    /* Rating stars in filters */
+    .rating-options .text-warning {
+        font-size: 0.9rem;
+        letter-spacing: 2px;
+    }
+    
+    /* Active filters badges */
+    .badge .btn-close {
+        padding: 0.5rem;
+        font-size: 0.5rem;
+    }
+    
+    /* Loading overlay */
+    #loadingOverlay {
+        background-color: rgba(255, 255, 255, 0.95);
+    }
+    
+    /* Toast notifications */
+    .toast {
+        min-width: 250px;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .col-md-4, .col-md-6, .col-md-8 {
+            margin-bottom: 15px;
+        }
+        
+        .view-list .product-card-inner {
+            flex-direction: column;
+            height: auto;
+        }
+        
+        .view-list .product-card-inner > a {
+            width: 100%;
+            height: 200px;
+        }
+        
+        .product-badges .badge {
+            font-size: 0.6rem;
+            padding: 0.2rem 0.4rem;
+        }
+        
+        .dropdown-menu {
+            font-size: 0.9rem;
+        }
+        
+        .price-range-slider {
+            font-size: 0.9rem;
+        }
+        
+        .card-body {
+            padding: 1rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .col-lg-3, .col-lg-9 {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+        
+        .card-title {
+            font-size: 0.9rem;
+        }
+        
+        .btn-sm {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.8rem;
+        }
+        
+        .product-image {
+            height: 150px !important;
+        }
+        
+        .d-flex.justify-content-between {
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .d-flex.justify-content-between > div {
+            width: 100%;
+        }
+        
+        .product-features {
+            display: none !important;
+        }
+        
+        .view-options {
+            margin-top: 10px;
+        }
+    }
+    
+    @media (max-width: 400px) {
+        .col-md-6 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+        
+        .product-badges {
+            top: 5px;
+            left: 5px;
+        }
+        
+        .product-badges .badge {
+            font-size: 0.5rem;
+            padding: 0.1rem 0.3rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let viewMode = localStorage.getItem('productViewMode') || 'grid';
+    let comparedProducts = JSON.parse(localStorage.getItem('productComparison') || '[]');
+    let minPrice = 0;
+    let maxPrice = 50000;
+    let activeFilters = {
+        brands: [],
+        discounts: [],
+        ratings: [],
+        inStock: true
+    };
+    
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set initial view mode
+        changeView(viewMode);
+        
+        // Load recently viewed products
+        loadRecentlyViewed();
+        
+        // Initialize price slider
+        updatePriceSlider();
+        
+        // Initialize compare button
+        updateCompareButton();
+        
+        // Initialize active filters from URL
+        initializeFiltersFromURL();
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Add scroll event for sticky filters on mobile
+        window.addEventListener('scroll', function() {
+            if (window.innerWidth < 768) {
+                const sidebar = document.querySelector('.col-lg-3');
+                if (sidebar) {
+                    if (window.scrollY > 100) {
+                        sidebar.style.position = 'fixed';
+                        sidebar.style.top = '0';
+                        sidebar.style.zIndex = '1000';
+                        sidebar.style.width = '300px';
+                        sidebar.style.maxHeight = '100vh';
+                        sidebar.style.overflowY = 'auto';
+                    } else {
+                        sidebar.style.position = 'relative';
+                        sidebar.style.width = 'auto';
+                    }
+                }
+            }
+        });
+    });
+    
+    // Change view mode (grid/list)
+    function changeView(mode) {
+        viewMode = mode;
+        const container = document.getElementById('productsContainer');
+        const gridBtn = document.getElementById('gridViewBtn');
+        const listBtn = document.getElementById('listViewBtn');
+        
+        if (mode === 'grid') {
+            container.classList.remove('view-list');
+            container.classList.add('view-grid');
+            gridBtn.classList.add('active');
+            listBtn.classList.remove('active');
+        } else {
+            container.classList.remove('view-grid');
+            container.classList.add('view-list');
+            gridBtn.classList.remove('active');
+            listBtn.classList.add('active');
+        }
+        
+        // Save preference to localStorage
+        localStorage.setItem('productViewMode', mode);
+    }
+    
+    // Update price slider display
+    function updatePriceSlider() {
+        const slider = document.getElementById('priceSlider');
+        const minValue = document.getElementById('priceMinValue');
+        const maxValue = document.getElementById('priceMaxValue');
+        
+        minPrice = parseInt(slider.value);
+        maxPrice = 50000; // Fixed max for now
+        
+        minValue.textContent = `₹${minPrice.toLocaleString()}`;
+        maxValue.textContent = `₹${maxPrice.toLocaleString()}+`;
+    }
+    
+    // Set price range from buttons
+    function setPriceRange(min, max) {
+        minPrice = min;
+        maxPrice = max;
+        const slider = document.getElementById('priceSlider');
+        slider.value = min;
+        
+        const minValue = document.getElementById('priceMinValue');
+        const maxValue = document.getElementById('priceMaxValue');
+        
+        minValue.textContent = `₹${min.toLocaleString()}`;
+        if (max === 100000) {
+            maxValue.textContent = `₹${max.toLocaleString()}+`;
+        } else {
+            maxValue.textContent = `₹${max.toLocaleString()}`;
+        }
+        
+        // Apply filter immediately
+        applyPriceFilter();
+    }
+    
+    // Apply price filter
+    function applyPriceFilter() {
+        filterProducts();
+        
+        // Show active filter badge
+        showToast(`Price filter applied: ₹${minPrice.toLocaleString()} - ₹${maxPrice.toLocaleString()}`, 'success');
+    }
+    
+    // Search brands
+    function searchBrands() {
+        const searchTerm = document.getElementById('brandSearch').value.toLowerCase();
+        const brandItems = document.querySelectorAll('.brand-item');
+        
+        brandItems.forEach(item => {
+            const brandName = item.querySelector('.form-check-label').textContent.toLowerCase();
+            if (brandName.includes(searchTerm)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+    
+    // Clear brands selection
+    function clearBrands() {
+        document.querySelectorAll('#brandsSection input[type="checkbox"]').forEach(cb => {
+            cb.checked = false;
+        });
+        filterProducts();
+        showToast('Brand filters cleared', 'info');
+    }
+    
+    // Filter products (client-side filtering)
+    function filterProducts() {
+        const productCards = document.querySelectorAll('.product-card');
+        let visibleCount = 0;
+        
+        // Get filter values
+        const inStockOnly = document.getElementById('inStock').checked;
+        
+        // Get selected brands
+        const selectedBrands = [];
+        document.querySelectorAll('#brandsSection input[type="checkbox"]:checked').forEach(cb => {
+            selectedBrands.push(cb.value.toLowerCase());
+        });
+        
+        // Get selected discounts
+        const selectedDiscounts = [];
+        document.querySelectorAll('.discount-options input[type="checkbox"]:checked').forEach(cb => {
+            selectedDiscounts.push(parseInt(cb.value));
+        });
+        
+        // Get selected ratings
+        const selectedRatings = [];
+        document.querySelectorAll('.rating-options input[type="checkbox"]:checked').forEach(cb => {
+            selectedRatings.push(parseFloat(cb.value));
+        });
+        
+        // Update active filters object
+        activeFilters = {
+            brands: selectedBrands,
+            discounts: selectedDiscounts,
+            ratings: selectedRatings,
+            inStock: inStockOnly
+        };
+        
+        // Apply filters
+        productCards.forEach(card => {
+            const price = parseFloat(card.getAttribute('data-price'));
+            const discount = parseFloat(card.getAttribute('data-discount'));
+            const brand = card.getAttribute('data-brand').toLowerCase();
+            const rating = parseFloat(card.getAttribute('data-rating'));
+            const stock = parseInt(card.getAttribute('data-stock'));
+            
+            let show = true;
+            
+            // Price filter
+            if (price < minPrice || price > maxPrice) {
+                show = false;
+            }
+            
+            // Stock filter
+            if (!inStockOnly && stock <= 0) {
+                show = false;
+            }
+            
+            // Brand filter
+            if (selectedBrands.length > 0 && !selectedBrands.includes(brand)) {
+                show = false;
+            }
+            
+            // Discount filter
+            if (selectedDiscounts.length > 0) {
+                let hasDiscount = false;
+                for (const minDiscount of selectedDiscounts) {
+                    if (discount >= minDiscount) {
+                        hasDiscount = true;
+                        break;
+                    }
+                }
+                if (!hasDiscount) {
+                    show = false;
+                }
+            }
+            
+            // Rating filter
+            if (selectedRatings.length > 0) {
+                let meetsRating = false;
+                for (const minRating of selectedRatings) {
+                    if (rating >= minRating) {
+                        meetsRating = true;
+                        break;
+                    }
+                }
+                if (!meetsRating) {
+                    show = false;
+                }
+            }
+            
+            // Show/hide card
+            if (show) {
+                card.style.display = 'block';
+                visibleCount++;
+                
+                // Add animation
+                card.style.animation = 'fadeIn 0.5s ease';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Update count
+        document.getElementById('filteredCount').textContent = visibleCount;
+        
+        // Show no results message if needed
+        if (visibleCount === 0) {
+            showNoResultsMessage();
+        }
+    }
+    
+    // Show no results message
+    function showNoResultsMessage() {
+        const container = document.getElementById('productsContainer');
+        const noResults = `
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-filter fa-5x text-muted"></i>
+                        </div>
+                        <h3 class="mb-3">No Products Match Your Filters</h3>
+                        <p class="text-muted mb-4">
+                            Try adjusting your filters to find what you're looking for.
+                        </p>
+                        <div class="d-flex justify-content-center gap-3 flex-wrap">
+                            <button class="btn btn-primary" onclick="clearAllFilters()">
+                                <i class="fas fa-times-circle"></i> Clear All Filters
+                            </button>
+                            <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-home"></i> Browse All Products
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Check if no results message already exists
+        const existingNoResults = container.querySelector('.no-results-message');
+        if (!existingNoResults) {
+            const noResultsDiv = document.createElement('div');
+            noResultsDiv.className = 'no-results-message';
+            noResultsDiv.innerHTML = noResults;
+            container.appendChild(noResultsDiv);
+        }
+    }
+    
+    // Clear all filters
+    function clearAllFilters() {
+        // Reset price range
+        minPrice = 0;
+        maxPrice = 50000;
+        const slider = document.getElementById('priceSlider');
+        slider.value = 0;
+        updatePriceSlider();
+        
+        // Uncheck all checkboxes
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.checked = false;
+        });
+        
+        // Check default checkboxes
+        document.getElementById('inStock').checked = true;
+        
+        // Clear brand search
+        document.getElementById('brandSearch').value = '';
+        searchBrands();
+        
+        // Reset filter count
+        document.getElementById('filteredCount').textContent = '{{ page_obj.paginator.count }}';
+        
+        // Show all products
+        document.querySelectorAll('.product-card').forEach(card => {
+            card.style.display = 'block';
+        });
+        
+        // Remove no results message
+        const noResults = document.querySelector('.no-results-message');
+        if (noResults) {
+            noResults.remove();
+        }
+        
+        // Clear URL parameters
+        const baseUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, baseUrl);
+        
+        // Reset active filters
+        activeFilters = {
+            brands: [],
+            discounts: [],
+            ratings: [],
+            inStock: true
+        };
+        
+        showToast('All filters cleared', 'success');
+    }
+    
+    // Add to wishlist
+    function addToWishlist(productId) {
+        // Check if user is logged in
+        {% if user.is_authenticated %}
+        showLoading();
+        
+        fetch(`/wishlist/add/${productId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            },
+        })
+        .then(response => {
+            hideLoading();
+            if (response.ok) {
+                showToast('Added to wishlist!', 'success');
+                
+                // Update button appearance
+                const btn = event.currentTarget;
+                btn.innerHTML = '<i class="fas fa-heart text-danger"></i>';
+                btn.classList.remove('btn-outline-secondary');
+                btn.classList.add('btn-outline-danger');
+                
+                // Disable further clicks
+                btn.disabled = true;
+                btn.title = 'Already in wishlist';
+            } else {
+                showToast('Error adding to wishlist', 'error');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            console.error('Error:', error);
+            showToast('Error adding to wishlist', 'error');
+        });
+        {% else %}
+        // Redirect to login page
+        window.location.href = `/users/login/?next=${encodeURIComponent(window.location.pathname)}`;
+        {% endif %}
+    }
+    
+    // Add to compare
+    function addToCompare(productId) {
+        // Get product details from card
+        const card = event.currentTarget.closest('.product-card');
+        const productName = card.querySelector('.product-name').textContent.trim();
+        const productPrice = card.querySelector('.text-danger').textContent.replace('₹', '');
+        const productImage = card.querySelector('.product-image')?.src || '';
+        
+        // Check if product already in comparison
+        if (comparedProducts.some(p => p.id === productId)) {
+            showToast('Product already in comparison', 'info');
+            return;
+        }
+        
+        // Add to comparison array
+        comparedProducts.push({
+            id: productId,
+            name: productName,
+            price: productPrice,
+            image: productImage,
+            url: `/products/${productId}/`
+        });
+        
+        // Limit to 4 products
+        if (comparedProducts.length > 4) {
+            comparedProducts.shift();
+            showToast('Maximum 4 products can be compared', 'warning');
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('productComparison', JSON.stringify(comparedProducts));
+        
+        // Update compare button
+        updateCompareButton();
+        
+        // Update button appearance
+        const btn = event.currentTarget;
+        btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+        btn.classList.remove('btn-outline-secondary');
+        btn.classList.add('btn-outline-success');
+        
+        showToast('Added to comparison', 'success');
+        
+        // Show compare modal if 2 or more products
+        if (comparedProducts.length >= 2) {
+            setTimeout(() => {
+                showCompareModal();
+            }, 1000);
+        }
+    }
+    
+    // Update compare button
+    function updateCompareButton() {
+        // Check if compare button exists in navbar
+        let compareBtn = document.querySelector('#compareButton');
+        
+        if (!compareBtn && comparedProducts.length > 0) {
+            // Create compare button
+            compareBtn = document.createElement('button');
+            compareBtn.id = 'compareButton';
+            compareBtn.className = 'btn btn-primary position-fixed bottom-0 end-0 m-3';
+            compareBtn.style.zIndex = '1000';
+            compareBtn.innerHTML = `<i class="fas fa-exchange-alt me-2"></i>Compare (${comparedProducts.length})`;
+            compareBtn.onclick = showCompareModal;
+            document.body.appendChild(compareBtn);
+        } else if (compareBtn) {
+            if (comparedProducts.length > 0) {
+                compareBtn.innerHTML = `<i class="fas fa-exchange-alt me-2"></i>Compare (${comparedProducts.length})`;
+                compareBtn.style.display = 'inline-block';
+            } else {
+                compareBtn.style.display = 'none';
+            }
+        }
+    }
+    
+    // Show compare modal
+    function showCompareModal() {
+        const modalContent = document.getElementById('compareProducts');
+        
+        if (comparedProducts.length === 0) {
+            modalContent.innerHTML = `
+                <div class="text-center py-5">
+                    <i class="fas fa-exchange-alt fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No products added for comparison</p>
+                </div>
+            `;
+        } else {
+            // Create comparison table
+            let html = '<table class="table table-bordered table-hover">';
+            html += '<thead class="table-light"><tr><th>Feature</th>';
+            
+            comparedProducts.forEach((product, index) => {
+                html += `<th>${product.name.substring(0, 30)}...</th>`;
+            });
+            
+            html += '</tr></thead><tbody>';
+            
+            // Add rows for comparison
+            const features = [
+                { name: 'Image', getValue: (p) => `<img src="${p.image}" alt="${p.name}" style="height: 100px;">` },
+                { name: 'Price', getValue: (p) => `₹${p.price}` },
+                { name: 'Rating', getValue: (p) => '★★★★☆' },
+                { name: 'Brand', getValue: (p) => 'Brand Info' },
+                { name: 'Warranty', getValue: (p) => '1 Year' },
+                { name: 'Delivery', getValue: (p) => 'Free' },
+                { name: 'Return', getValue: (p) => '7 Days' }
+            ];
+            
+            features.forEach(feature => {
+                html += `<tr><td><strong>${feature.name}</strong></td>`;
+                comparedProducts.forEach(product => {
+                    html += `<td>${feature.getValue(product)}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            modalContent.innerHTML = html;
+        }
+        
+        const modal = new bootstrap.Modal(document.getElementById('compareModal'));
+        modal.show();
+    }
+    
+    // Clear comparison
+    function clearComparison() {
+        comparedProducts = [];
+        localStorage.removeItem('productComparison');
+        updateCompareButton();
+        
+        // Reset compare buttons on product cards
+        document.querySelectorAll('.product-card .btn-outline-success').forEach(btn => {
+            btn.innerHTML = '<i class="fas fa-exchange-alt"></i>';
+            btn.classList.remove('btn-outline-success');
+            btn.classList.add('btn-outline-secondary');
+        });
+        
+        showToast('Comparison cleared', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('compareModal')).hide();
+    }
+    
+    // Quick view product
+    function quickView(productId) {
+        showLoading();
+        
+        // In a real app, this would fetch product details via AJAX
+        setTimeout(() => {
+            // Simulate API response
+            const quickViewContent = document.getElementById('quickViewContent');
+            quickViewContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <img src="https://via.placeholder.com/400x400/eee/666?text=Product+${productId}" 
+                             alt="Product Image" class="img-fluid rounded">
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Product ${productId}</h5>
+                        <div class="rating mb-2">
+                            <span class="text-warning">★★★★☆</span>
+                            <span class="text-muted">(150)</span>
+                        </div>
+                        <h4 class="text-danger mb-3">₹${Math.floor(Math.random() * 50000) + 1000}</h4>
+                        <p class="text-muted">
+                            This is a sample product description for quick view.
+                            It shows key features and specifications.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label">Quantity:</label>
+                            <div class="input-group" style="width: 150px;">
+                                <button class="btn btn-outline-secondary" type="button">-</button>
+                                <input type="number" class="form-control text-center" value="1" min="1" max="10">
+                                <button class="btn btn-outline-secondary" type="button">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            hideLoading();
+            const modal = new bootstrap.Modal(document.getElementById('quickViewModal'));
+            modal.show();
+        }, 500);
+    }
+    
+    // Add to cart from quick view
+    function addToCartFromQuickView() {
+        showToast('Added to cart from quick view!', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('quickViewModal')).hide();
+    }
+    
+    // View full details
+    function viewFullDetails() {
+        // Get current product ID from quick view (in real app, this would be stored)
+        const productId = 1; // This would be dynamic in real app
+        window.location.href = `/products/${productId}/`;
+    }
+    
+    // Load recently viewed products
+    function loadRecentlyViewed() {
+        const recentlyViewed = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
+        const container = document.getElementById('recentlyViewed');
+        
+        if (recentlyViewed.length === 0) {
+            container.innerHTML = `
+                <div class="col-12 text-center">
+                    <p class="text-muted">No recently viewed products</p>
+                </div>
+            `;
+            return;
+        }
+        
+        let html = '';
+        recentlyViewed.slice(0, 6).forEach(product => {
+            html += `
+                <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 mb-3">
+                    <div class="card h-100">
+                        <a href="${product.url}" class="d-block p-3 text-center">
+                            <img src="${product.image || 'https://via.placeholder.com/150x150/eee/666?text=Product'}" 
+                                 alt="${product.name}" 
+                                 class="img-fluid" 
+                                 style="height: 120px; object-fit: contain;">
+                        </a>
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <a href="${product.url}" class="text-decoration-none">
+                                    ${product.name.substring(0, 40)}${product.name.length > 40 ? '...' : ''}
+                                </a>
+                            </h6>
+                            <p class="text-danger fw-bold mb-0">₹${product.price}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+    }
+    
+    // Initialize filters from URL parameters
+    function initializeFiltersFromURL() {
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        // Check for price parameters
+        const minPriceParam = urlParams.get('min_price');
+        const maxPriceParam = urlParams.get('max_price');
+        
+        if (minPriceParam) {
+            minPrice = parseInt(minPriceParam);
+            const slider = document.getElementById('priceSlider');
+            slider.value = minPrice;
+            updatePriceSlider();
+        }
+        
+        if (maxPriceParam) {
+            maxPrice = parseInt(maxPriceParam);
+        }
+        
+        // Check for other filter parameters
+        // This would be expanded based on your URL structure
+    }
+    
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toastContainer');
+        
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : type === 'warning' ? 'warning' : 'info'} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+        
+        toastContainer.appendChild(toast);
+        
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+        
+        toast.addEventListener('hidden.bs.toast', function () {
+            toast.remove();
+        });
+    }
+    
+    // Show loading overlay
+    function showLoading() {
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+    }
+    
+    // Hide loading overlay
+    function hideLoading() {
+        document.getElementById('loadingOverlay').classList.add('d-none');
+    }
+    
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Track product views
+    document.addEventListener('click', function(e) {
+        const productLink = e.target.closest('a[href*="/products/"]');
+        if (productLink && !productLink.href.includes('/cart/')) {
+            const card = productLink.closest('.product-card');
+            if (card) {
+                const productId = card.getAttribute('data-id') || 'unknown';
+                const productName = card.querySelector('.product-name')?.textContent.trim() || 'Product';
+                const productPrice = card.querySelector('.text-danger')?.textContent.replace('₹', '') || '0';
+                const productImage = card.querySelector('.product-image')?.src || '';
+                
+                // Add to recently viewed
+                let recentlyViewed = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
+                
+                // Remove if already exists
+                recentlyViewed = recentlyViewed.filter(p => p.id !== productId);
+                
+                // Add to beginning
+                recentlyViewed.unshift({
+                    id: productId,
+                    name: productName,
+                    price: productPrice,
+                    image: productImage,
+                    url: productLink.href
+                });
+                
+                // Keep only last 10
+                recentlyViewed = recentlyViewed.slice(0, 10);
+                
+                // Save to localStorage
+                localStorage.setItem('recentlyViewed', JSON.stringify(recentlyViewed));
+            }
+        }
+    });
+    
+    // Add CSS for animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .product-card {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .col-lg-3.sticky-sidebar {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: 100vh !important;
+                overflow-y: auto !important;
+                background: white !important;
+                z-index: 1050 !important;
+                padding: 1rem !important;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+{% endblock %}

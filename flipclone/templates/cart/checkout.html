@@ -1,0 +1,909 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}Checkout - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Progress Bar -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex justify-content-center">
+                <div class="progress" style="height: 8px; width: 80%;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: 100%;" 
+                         aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <div class="text-center">
+                    <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center" 
+                         style="width: 40px; height: 40px;">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <p class="mt-2 mb-0 small">Cart</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center" 
+                         style="width: 40px; height: 40px;">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <p class="mt-2 mb-0 small">Address</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" 
+                         style="width: 40px; height: 40px;">
+                        <i class="fas fa-credit-card"></i>
+                    </div>
+                    <p class="mt-2 mb-0 small">Payment</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-light border rounded-circle d-inline-flex align-items-center justify-content-center" 
+                         style="width: 40px; height: 40px;">
+                        <i class="fas fa-check text-muted"></i>
+                    </div>
+                    <p class="mt-2 mb-0 small">Confirmation</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Order Details -->
+        <div class="col-lg-8">
+            <!-- Shipping Address -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                            Delivery Address
+                        </h5>
+                        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addressModal">
+                            <i class="fas fa-plus"></i> Add New Address
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Address Selection -->
+                    {% if addresses %}
+                    <div class="row">
+                        {% for address in addresses %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 {% if address.is_default %}border-primary{% else %}border-light{% endif %}">
+                                <div class="card-body">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="selected_address" 
+                                               id="address_{{ address.id }}"
+                                               value="{{ address.id }}"
+                                               {% if address.is_default %}checked{% endif %}>
+                                        <label class="form-check-label" for="address_{{ address.id }}">
+                                            <h6 class="mb-1">{{ address.first_name }} {{ address.last_name }}</h6>
+                                            <p class="mb-1 small">{{ address.address }}</p>
+                                            <p class="mb-1 small">{{ address.city }}, {{ address.state }} - {{ address.postal_code }}</p>
+                                            <p class="mb-1 small">{{ address.country }}</p>
+                                            <p class="mb-0 small">
+                                                <i class="fas fa-phone"></i> {{ address.phone }}
+                                            </p>
+                                            {% if address.is_default %}
+                                            <span class="badge bg-primary mt-2">Default Address</span>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-white border-0 pt-0">
+                                    <div class="d-flex justify-content-between">
+                                        <button class="btn btn-link btn-sm p-0" 
+                                                onclick="editAddress({{ address.id }})">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+                                        {% if not address.is_default %}
+                                        <button class="btn btn-link btn-sm p-0 text-danger" 
+                                                onclick="deleteAddress({{ address.id }})">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-map-marker-alt fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No address saved. Please add a delivery address.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addressModal">
+                            <i class="fas fa-plus"></i> Add Address
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-box text-primary me-2"></i>
+                        Order Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-borderless">
+                            <thead>
+                                <tr>
+                                    <th scope="col" width="60%">Product</th>
+                                    <th scope="col" class="text-center">Quantity</th>
+                                    <th scope="col" class="text-end">Price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in cart %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex">
+                                            <div style="width: 60px; height: 60px;" class="me-3">
+                                                {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" 
+                                                     alt="{{ item.product.name }}" 
+                                                     class="img-fluid rounded border">
+                                                {% else %}
+                                                <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                                     style="width: 60px; height: 60px;">
+                                                    <i class="fas fa-image text-muted"></i>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1">{{ item.product.name|truncatechars:50 }}</h6>
+                                                <p class="text-muted small mb-0">
+                                                    Seller: Flipkart Clone
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        {{ item.quantity }}
+                                    </td>
+                                    <td class="text-end align-middle">
+                                        <span class="fw-bold">₹{{ item.total_price }}</span><br>
+                                        <span class="text-muted small">₹{{ item.price }} × {{ item.quantity }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-credit-card text-primary me-2"></i>
+                        Payment Method
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Credit/Debit Card -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 border-2 {% if selected_payment == 'card' %}border-primary{% endif %}" 
+                                 onclick="selectPayment('card')"
+                                 style="cursor: pointer;">
+                                <div class="card-body">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="payment_method" 
+                                               id="payment_card"
+                                               value="card"
+                                               {% if selected_payment == 'card' %}checked{% endif %}>
+                                        <label class="form-check-label w-100" for="payment_card">
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-3">
+                                                    <i class="fas fa-credit-card fa-2x text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1">Credit/Debit Card</h6>
+                                                    <p class="text-muted small mb-0">Pay using Visa, Mastercard, RuPay</p>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UPI -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 border-2 {% if selected_payment == 'upi' %}border-primary{% endif %}" 
+                                 onclick="selectPayment('upi')"
+                                 style="cursor: pointer;">
+                                <div class="card-body">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="payment_method" 
+                                               id="payment_upi"
+                                               value="upi"
+                                               {% if selected_payment == 'upi' %}checked{% endif %}>
+                                        <label class="form-check-label w-100" for="payment_upi">
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-3">
+                                                    <i class="fas fa-mobile-alt fa-2x text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1">UPI</h6>
+                                                    <p class="text-muted small mb-0">Google Pay, PhonePe, Paytm</p>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Net Banking -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 border-2 {% if selected_payment == 'netbanking' %}border-primary{% endif %}" 
+                                 onclick="selectPayment('netbanking')"
+                                 style="cursor: pointer;">
+                                <div class="card-body">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="payment_method" 
+                                               id="payment_netbanking"
+                                               value="netbanking"
+                                               {% if selected_payment == 'netbanking' %}checked{% endif %}>
+                                        <label class="form-check-label w-100" for="payment_netbanking">
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-3">
+                                                    <i class="fas fa-university fa-2x text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1">Net Banking</h6>
+                                                    <p class="text-muted small mb-0">All major banks supported</p>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cash on Delivery -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 border-2 {% if selected_payment == 'cod' %}border-primary{% endif %}" 
+                                 onclick="selectPayment('cod')"
+                                 style="cursor: pointer;">
+                                <div class="card-body">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="payment_method" 
+                                               id="payment_cod"
+                                               value="cod"
+                                               {% if selected_payment == 'cod' %}checked{% endif %}>
+                                        <label class="form-check-label w-100" for="payment_cod">
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-3">
+                                                    <i class="fas fa-money-bill-wave fa-2x text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1">Cash on Delivery</h6>
+                                                    <p class="text-muted small mb-0">Pay when you receive</p>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Details (Hidden by default) -->
+                    <div id="cardDetails" class="mt-4" style="display: none;">
+                        <div class="card border-primary">
+                            <div class="card-body">
+                                <h6 class="mb-3">Enter Card Details</h6>
+                                <form id="cardForm">
+                                    <div class="row">
+                                        <div class="col-md-12 mb-3">
+                                            <label for="cardNumber" class="form-label">Card Number</label>
+                                            <input type="text" class="form-control" id="cardNumber" 
+                                                   placeholder="1234 5678 9012 3456" maxlength="19">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="expiryDate" class="form-label">Expiry Date</label>
+                                            <input type="text" class="form-control" id="expiryDate" 
+                                                   placeholder="MM/YY" maxlength="5">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="cvv" class="form-label">CVV</label>
+                                            <input type="text" class="form-control" id="cvv" 
+                                                   placeholder="123" maxlength="3">
+                                        </div>
+                                        <div class="col-md-12 mb-3">
+                                            <label for="cardName" class="form-label">Name on Card</label>
+                                            <input type="text" class="form-control" id="cardName" 
+                                                   placeholder="John Doe">
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- UPI Details (Hidden by default) -->
+                    <div id="upiDetails" class="mt-4" style="display: none;">
+                        <div class="card border-primary">
+                            <div class="card-body">
+                                <h6 class="mb-3">Enter UPI ID</h6>
+                                <div class="input-group mb-3">
+                                    <input type="text" class="form-control" placeholder="yourname@upi" 
+                                           aria-label="UPI ID">
+                                    <button class="btn btn-primary" type="button">Verify</button>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-muted small mb-2">Or pay using</p>
+                                    <div class="d-flex justify-content-center gap-3">
+                                        <button class="btn btn-outline-primary">
+                                            <img src="https://via.placeholder.com/30x30/fff/000?text=GP" 
+                                                 alt="Google Pay" class="me-2">
+                                            Google Pay
+                                        </button>
+                                        <button class="btn btn-outline-primary">
+                                            <img src="https://via.placeholder.com/30x30/fff/000?text=PP" 
+                                                 alt="PhonePe" class="me-2">
+                                            PhonePe
+                                        </button>
+                                        <button class="btn btn-outline-primary">
+                                            <img src="https://via.placeholder.com/30x30/fff/000?text=PT" 
+                                                 alt="Paytm" class="me-2">
+                                            Paytm
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Terms and Conditions -->
+                    <div class="form-check mt-4">
+                        <input class="form-check-input" type="checkbox" id="termsAgreement" required>
+                        <label class="form-check-label small" for="termsAgreement">
+                            I agree to the <a href="#" class="text-decoration-none">Terms and Conditions</a> and 
+                            <a href="#" class="text-decoration-none">Privacy Policy</a>. I understand that my order 
+                            will be processed in accordance with these terms.
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Price Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Price Details</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Price Breakdown -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Price ({{ cart|length }} items)</span>
+                        <span>₹{{ cart.get_total_price }}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Discount</span>
+                        <span class="text-success">-₹{% widthratio cart.get_total_price 100 10 %}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery Charges</span>
+                        <span>
+                            {% if cart.get_total_price > 500 %}
+                            <span class="text-success">FREE</span>
+                            {% else %}
+                            ₹40
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Platform Fee</span>
+                        <span>₹2</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>GST (18%)</span>
+                        <span>₹{% widthratio cart.get_total_price 100 18 %}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Total Amount -->
+                    <div class="d-flex justify-content-between mb-4">
+                        <h5>Total Amount</h5>
+                        <h5 class="text-danger">
+                            ₹{% with total=cart.get_total_price %}
+                                {% if total > 500 %}
+                                    {% widthratio total 1 1.18|add:2 %}
+                                {% else %}
+                                    {% widthratio total 1 1.18|add:42 %}
+                                {% endif %}
+                            {% endwith %}
+                        </h5>
+                    </div>
+                    
+                    <!-- Savings -->
+                    <div class="alert alert-success mb-4" role="alert">
+                        <div class="d-flex justify-content-between">
+                            <span>Total Savings</span>
+                            <strong>₹{% widthratio cart.get_total_price 100 10 %}</strong>
+                        </div>
+                        <small class="text-muted d-block">
+                            <i class="fas fa-tag me-1"></i>
+                            {% if cart.get_total_price > 500 %}
+                            Free Delivery applied
+                            {% endif %}
+                        </small>
+                    </div>
+                    
+                    <!-- Place Order Button -->
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-danger btn-lg" onclick="placeOrder()" id="placeOrderBtn">
+                            <i class="fas fa-bolt me-2"></i> PLACE ORDER
+                        </button>
+                        <p class="text-center small text-muted mt-2">
+                            By clicking, you agree to our Terms and Conditions
+                        </p>
+                    </div>
+                    
+                    <!-- Security Badge -->
+                    <div class="text-center mt-4">
+                        <div class="d-flex justify-content-center align-items-center mb-2">
+                            <i class="fas fa-lock text-success me-2"></i>
+                            <span class="small">100% Secure Payments</span>
+                        </div>
+                        <div class="d-flex justify-content-center gap-2">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=VISA" 
+                                 alt="Visa" style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=MC" 
+                                 alt="Mastercard" style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=RUPAY" 
+                                 alt="RuPay" style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=UPI" 
+                                 alt="UPI" style="border: 1px solid #ddd;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Need Help? -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h6><i class="fas fa-question-circle text-primary me-2"></i>Need Help?</h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-2">
+                            <a href="#" class="text-decoration-none">
+                                <i class="fas fa-phone me-2"></i>Customer Support: 1800-208-9898
+                            </a>
+                        </li>
+                        <li class="mb-2">
+                            <a href="#" class="text-decoration-none">
+                                <i class="fas fa-envelope me-2"></i>Email: support@flipkartclone.com
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" class="text-decoration-none">
+                                <i class="fas fa-comments me-2"></i>Live Chat (24x7)
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Return Policy -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h6><i class="fas fa-undo text-primary me-2"></i>Return Policy</h6>
+                    <p class="small text-muted mb-0">
+                        Easy 10 days return and exchange. For complete details, check our 
+                        <a href="#" class="text-decoration-none">Returns Policy</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Address Modal -->
+<div class="modal fade" id="addressModal" tabindex="-1" aria-labelledby="addressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addressModalLabel">Add New Address</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addressForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="firstName" class="form-label">First Name *</label>
+                            <input type="text" class="form-control" id="firstName" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="lastName" class="form-label">Last Name *</label>
+                            <input type="text" class="form-control" id="lastName" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label for="address" class="form-label">Address *</label>
+                            <textarea class="form-control" id="address" rows="3" required></textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="city" class="form-label">City *</label>
+                            <input type="text" class="form-control" id="city" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="state" class="form-label">State *</label>
+                            <input type="text" class="form-control" id="state" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="postalCode" class="form-label">Postal Code *</label>
+                            <input type="text" class="form-control" id="postalCode" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="country" class="form-label">Country *</label>
+                            <input type="text" class="form-control" id="country" value="India" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label for="phone" class="form-label">Phone Number *</label>
+                            <input type="tel" class="form-control" id="phone" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="makeDefault">
+                                <label class="form-check-label" for="makeDefault">
+                                    Make this my default address
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveAddress()">Save Address</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-white d-none" 
+     style="z-index: 9999; opacity: 0.8;">
+    <div class="d-flex flex-column justify-content-center align-items-center h-100">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary">Processing Your Order...</h4>
+        <p class="text-muted">Please don't close this window</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Payment method selection
+    function selectPayment(method) {
+        // Update radio button
+        document.getElementById('payment_' + method).checked = true;
+        
+        // Hide all payment details
+        document.getElementById('cardDetails').style.display = 'none';
+        document.getElementById('upiDetails').style.display = 'none';
+        
+        // Show selected payment details
+        if (method === 'card') {
+            document.getElementById('cardDetails').style.display = 'block';
+        } else if (method === 'upi') {
+            document.getElementById('upiDetails').style.display = 'block';
+        }
+        
+        // Update card borders
+        document.querySelectorAll('.card').forEach(card => {
+            card.classList.remove('border-primary');
+        });
+        event.currentTarget.classList.add('border-primary');
+    }
+    
+    // Format card number
+    document.getElementById('cardNumber')?.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        let formatted = value.replace(/(\d{4})/g, '$1 ').trim();
+        e.target.value = formatted.substring(0, 19);
+    });
+    
+    // Format expiry date
+    document.getElementById('expiryDate')?.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/[^0-9]/g, '');
+        if (value.length >= 2) {
+            value = value.substring(0, 2) + '/' + value.substring(2, 4);
+        }
+        e.target.value = value.substring(0, 5);
+    });
+    
+    // Only numbers for CVV
+    document.getElementById('cvv')?.addEventListener('input', function(e) {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    });
+    
+    // Address functions
+    function editAddress(addressId) {
+        // In a real app, you would fetch address details and populate the form
+        alert('Edit address ' + addressId + ' functionality would go here');
+    }
+    
+    function deleteAddress(addressId) {
+        if (confirm('Are you sure you want to delete this address?')) {
+            // In a real app, you would make an AJAX call to delete the address
+            fetch(`/orders/addresses/${addressId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => {
+                if (response.ok) {
+                    location.reload();
+                }
+            });
+        }
+    }
+    
+    function saveAddress() {
+        // In a real app, you would save the address via AJAX
+        const formData = {
+            first_name: document.getElementById('firstName').value,
+            last_name: document.getElementById('lastName').value,
+            address: document.getElementById('address').value,
+            city: document.getElementById('city').value,
+            state: document.getElementById('state').value,
+            postal_code: document.getElementById('postalCode').value,
+            country: document.getElementById('country').value,
+            phone: document.getElementById('phone').value,
+            is_default: document.getElementById('makeDefault').checked
+        };
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('addressModal'));
+        modal.hide();
+        
+        // Show success message
+        alert('Address saved successfully!');
+        location.reload(); // Reload to show new address
+    }
+    
+    // Place order function
+    function placeOrder() {
+        // Validate address is selected
+        const selectedAddress = document.querySelector('input[name="selected_address"]:checked');
+        if (!selectedAddress && {{ addresses|length }} > 0) {
+            alert('Please select a delivery address');
+            return;
+        }
+        
+        // Validate payment method is selected
+        const selectedPayment = document.querySelector('input[name="payment_method"]:checked');
+        if (!selectedPayment) {
+            alert('Please select a payment method');
+            return;
+        }
+        
+        // Validate terms agreement
+        const termsAgreed = document.getElementById('termsAgreement').checked;
+        if (!termsAgreed) {
+            alert('Please agree to the Terms and Conditions');
+            return;
+        }
+        
+        // Validate card details if card payment selected
+        if (selectedPayment.value === 'card') {
+            const cardNumber = document.getElementById('cardNumber').value;
+            const expiryDate = document.getElementById('expiryDate').value;
+            const cvv = document.getElementById('cvv').value;
+            const cardName = document.getElementById('cardName').value;
+            
+            if (!cardNumber || !expiryDate || !cvv || !cardName) {
+                alert('Please fill in all card details');
+                return;
+            }
+        }
+        
+        // Show loading overlay
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+        
+        // Disable place order button
+        document.getElementById('placeOrderBtn').disabled = true;
+        
+        // Prepare order data
+        const orderData = {
+            address_id: selectedAddress ? selectedAddress.value : null,
+            payment_method: selectedPayment.value,
+            save_address: document.getElementById('makeDefault')?.checked || false
+        };
+        
+        // In a real app, you would submit this to your backend
+        setTimeout(() => {
+            // Simulate API call
+            console.log('Order placed:', orderData);
+            
+            // Redirect to order confirmation page
+            window.location.href = "{% url 'orders:order_detail' 'ORDER123' %}".replace('ORDER123', 'ORD' + Date.now());
+        }, 2000);
+    }
+    
+    // Get CSRF token for AJAX requests
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Initialize payment method display on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectedPayment = document.querySelector('input[name="payment_method"]:checked');
+        if (selectedPayment) {
+            selectPayment(selectedPayment.value);
+        }
+        
+        // Auto-focus first address if available
+        const firstAddress = document.querySelector('input[name="selected_address"]');
+        if (firstAddress && !firstAddress.checked) {
+            firstAddress.checked = true;
+        }
+    });
+</script>
+
+<style>
+    /* Custom styles for checkout page */
+    .sticky-top {
+        position: -webkit-sticky;
+        position: sticky;
+        z-index: 1000;
+    }
+    
+    .progress {
+        background-color: #e9ecef;
+    }
+    
+    .progress-bar {
+        background-color: #28a745;
+    }
+    
+    .card {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card.border-primary {
+        border-width: 2px !important;
+    }
+    
+    .card-header {
+        border-bottom: 1px solid #e0e0e0;
+        background-color: #f8f9fa;
+    }
+    
+    .btn-danger {
+        background-color: #fb641b;
+        border-color: #fb641b;
+        font-weight: 600;
+    }
+    
+    .btn-danger:hover {
+        background-color: #e55a17;
+        border-color: #e55a17;
+    }
+    
+    .btn-danger:disabled {
+        background-color: #ffb38a;
+        border-color: #ffb38a;
+    }
+    
+    .text-danger {
+        color: #2874f0 !important;
+    }
+    
+    .form-check-input:checked {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    /* Address card hover effect */
+    .card[onclick] {
+        cursor: pointer;
+    }
+    
+    .card[onclick]:hover {
+        border-color: #2874f0;
+    }
+    
+    /* Payment method icons */
+    .fa-credit-card, .fa-mobile-alt, .fa-university, .fa-money-bill-wave {
+        color: #2874f0;
+    }
+    
+    /* Modal styles */
+    .modal-content {
+        border-radius: 10px;
+    }
+    
+    /* Loading overlay */
+    #loadingOverlay {
+        background-color: rgba(255, 255, 255, 0.9);
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .progress {
+            width: 100% !important;
+        }
+        
+        .d-flex.justify-content-between {
+            flex-wrap: wrap;
+        }
+        
+        .d-flex.justify-content-between > div {
+            margin-bottom: 15px;
+        }
+        
+        .table-responsive {
+            font-size: 0.9rem;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-size: 1.1rem;
+        }
+        
+        .btn-lg {
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .col-md-6 {
+            margin-bottom: 10px;
+        }
+        
+        .d-flex.align-items-center {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .d-flex.align-items-center .me-3 {
+            margin-bottom: 10px;
+            margin-right: 0 !important;
+        }
+    }
+</style>
+{% endblock %}

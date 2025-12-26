@@ -1,0 +1,993 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order #{{ order.order_id }} - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Order Status Bar -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <h4 class="mb-1">Order #{{ order.order_id }}</h4>
+                            <p class="text-muted mb-0">
+                                Placed on {{ order.created|date:"F d, Y" }} at {{ order.created|time:"g:i A" }}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge 
+                                {% if order.order_status == 'delivered' %}bg-success
+                                {% elif order.order_status == 'cancelled' %}bg-danger
+                                {% elif order.order_status == 'shipped' %}bg-primary
+                                {% elif order.order_status == 'processing' %}bg-warning
+                                {% else %}bg-secondary{% endif %} 
+                                fs-6 px-3 py-2">
+                                {{ order.get_order_status_display|upper }}
+                            </span>
+                            <p class="text-muted mb-0 mt-1 small">
+                                Payment Status: 
+                                <span class="{% if order.payment_status == 'completed' %}text-success
+                                           {% elif order.payment_status == 'failed' %}text-danger
+                                           {% else %}text-warning{% endif %}">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Timeline -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Order Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-step {% if order.order_status != 'cancelled' %}completed{% endif %}">
+                            <div class="timeline-icon">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Order Placed</h6>
+                                <p class="text-muted small mb-0">{{ order.created|date:"M d, Y" }}</p>
+                                <p class="text-muted small">Order confirmed</p>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-step 
+                            {% if order.order_status == 'processing' or order.order_status == 'shipped' or order.order_status == 'delivered' %}completed{% endif %}">
+                            <div class="timeline-icon">
+                                <i class="fas fa-cog"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Processing</h6>
+                                <p class="text-muted small mb-0">
+                                    {% if order.order_status == 'processing' or order.order_status == 'shipped' or order.order_status == 'delivered' %}
+                                        {{ order.updated|date:"M d, Y" }}
+                                    {% else %}
+                                        Pending
+                                    {% endif %}
+                                </p>
+                                <p class="text-muted small">Preparing your order</p>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-step 
+                            {% if order.order_status == 'shipped' or order.order_status == 'delivered' %}completed{% endif %}">
+                            <div class="timeline-icon">
+                                <i class="fas fa-shipping-fast"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Shipped</h6>
+                                <p class="text-muted small mb-0">
+                                    {% if order.order_status == 'shipped' or order.order_status == 'delivered' %}
+                                        {{ order.updated|date:"M d, Y" }}
+                                    {% else %}
+                                        Pending
+                                    {% endif %}
+                                </p>
+                                <p class="text-muted small">On the way</p>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-step {% if order.order_status == 'delivered' %}completed{% endif %}">
+                            <div class="timeline-icon">
+                                <i class="fas fa-home"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Delivered</h6>
+                                <p class="text-muted small mb-0">
+                                    {% if order.order_status == 'delivered' %}
+                                        {{ order.updated|date:"M d, Y" }}
+                                    {% else %}
+                                        Expected: {{ order.created|date:"M d, Y" }}
+                                    {% endif %}
+                                </p>
+                                <p class="text-muted small">Delivered to your address</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Order Details -->
+        <div class="col-lg-8">
+            <!-- Order Items -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Order Items</h5>
+                    <span class="badge bg-light text-dark">{{ order.items.count }} items</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th scope="col" width="50%">Product</th>
+                                    <th scope="col" class="text-center">Quantity</th>
+                                    <th scope="col" class="text-end">Price</th>
+                                    <th scope="col" class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex">
+                                            <div style="width: 80px; height: 80px;" class="me-3">
+                                                {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" 
+                                                     alt="{{ item.product.name }}" 
+                                                     class="img-fluid rounded border">
+                                                {% else %}
+                                                <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                                     style="width: 80px; height: 80px;">
+                                                    <i class="fas fa-image text-muted"></i>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1">
+                                                    <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none">
+                                                        {{ item.product.name }}
+                                                    </a>
+                                                </h6>
+                                                <p class="text-muted small mb-0">
+                                                    Seller: Flipkart Clone
+                                                </p>
+                                                <div class="mt-2">
+                                                    {% if order.order_status == 'delivered' %}
+                                                    <a href="{% url 'products:add_review' item.product.id %}" 
+                                                       class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-star"></i> Rate & Review
+                                                    </a>
+                                                    {% endif %}
+                                                    {% if order.order_status == 'delivered' and order.created|timesince < "30 days" %}
+                                                    <button class="btn btn-outline-success btn-sm" 
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#returnModal{{ item.id }}">
+                                                        <i class="fas fa-undo"></i> Return
+                                                    </button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        {{ item.quantity }}
+                                    </td>
+                                    <td class="text-end align-middle">
+                                        ₹{{ item.price }}
+                                    </td>
+                                    <td class="text-end align-middle fw-bold">
+                                        ₹{{ item.get_cost }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shipping Address -->
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                                Shipping Address
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <h6>{{ order.first_name }} {{ order.last_name }}</h6>
+                            <p class="mb-1">{{ order.address }}</p>
+                            <p class="mb-1">{{ order.city }}, {{ order.state }} - {{ order.postal_code }}</p>
+                            <p class="mb-1">{{ order.country }}</p>
+                            <p class="mb-0">
+                                <i class="fas fa-phone"></i> {{ order.phone }}
+                            </p>
+                            <p class="mb-0">
+                                <i class="fas fa-envelope"></i> {{ order.email }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Information -->
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-credit-card text-primary me-2"></i>
+                                Payment Information
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Payment Method:</span>
+                                <span class="fw-bold">{{ order.get_payment_method_display }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Payment Status:</span>
+                                <span class="badge 
+                                    {% if order.payment_status == 'completed' %}bg-success
+                                    {% elif order.payment_status == 'failed' %}bg-danger
+                                    {% else %}bg-warning{% endif %}">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+                            </div>
+                            {% if order.transaction_id %}
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Transaction ID:</span>
+                                <span class="text-muted small">{{ order.transaction_id }}</span>
+                            </div>
+                            {% endif %}
+                            {% if order.payment_method == 'Card' %}
+                            <div class="alert alert-info mt-3 small">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Your card statement will show a charge from "Flipkart Clone"
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Actions -->
+            {% if order.order_status != 'cancelled' and order.order_status != 'delivered' %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="mb-3">Order Actions</h6>
+                    <div class="d-flex gap-2 flex-wrap">
+                        {% if order.order_status == 'pending' or order.order_status == 'processing' %}
+                        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                            <i class="fas fa-times-circle"></i> Cancel Order
+                        </button>
+                        {% endif %}
+                        
+                        {% if order.payment_status == 'pending' and order.payment_method != 'COD' %}
+                        <button class="btn btn-primary" onclick="payNow()">
+                            <i class="fas fa-credit-card"></i> Pay Now
+                        </button>
+                        {% endif %}
+                        
+                        <button class="btn btn-outline-primary" onclick="window.print()">
+                            <i class="fas fa-print"></i> Print Invoice
+                        </button>
+                        
+                        <a href="{% url 'orders:order_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-list"></i> View All Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Need Help? -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h6 class="mb-3">
+                        <i class="fas fa-question-circle text-primary me-2"></i>
+                        Need Help with this Order?
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded-circle p-3 me-3">
+                                    <i class="fas fa-headset fa-lg text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Customer Support</h6>
+                                    <p class="text-muted small mb-0">1800-208-9898</p>
+                                    <p class="text-muted small">24x7 Support</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded-circle p-3 me-3">
+                                    <i class="fas fa-comments fa-lg text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Live Chat</h6>
+                                    <p class="text-muted small mb-0">Instant help</p>
+                                    <a href="#" class="small">Start Chat</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded-circle p-3 me-3">
+                                    <i class="fas fa-envelope fa-lg text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Email Support</h6>
+                                    <p class="text-muted small mb-0">support@flipkartclone.com</p>
+                                    <p class="text-muted small">Response within 24 hours</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded-circle p-3 me-3">
+                                    <i class="fas fa-undo fa-lg text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Return & Refund</h6>
+                                    <p class="text-muted small mb-0">10 days return policy</p>
+                                    <a href="#" class="small">View Policy</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Order Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Price Breakdown -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Items Total</span>
+                        <span>₹{{ order.subtotal }}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Discount</span>
+                        <span class="text-success">
+                            -₹{{ order.subtotal|add:"-1000"|stringformat:".2f" }}
+                        </span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery Charges</span>
+                        <span>
+                            {% if order.subtotal > 500 %}
+                            <span class="text-success">FREE</span>
+                            {% else %}
+                            ₹{{ order.shipping_charge }}
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Platform Fee</span>
+                        <span>₹2</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>GST (18%)</span>
+                        <span>₹{{ order.tax }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Total Amount -->
+                    <div class="d-flex justify-content-between mb-4">
+                        <h5>Total Amount</h5>
+                        <h5 class="text-danger">₹{{ order.total }}</h5>
+                    </div>
+                    
+                    <!-- Savings -->
+                    <div class="alert alert-success mb-4" role="alert">
+                        <div class="d-flex justify-content-between">
+                            <span>You saved</span>
+                            <strong>₹{{ order.subtotal|add:"-1000"|stringformat:".2f" }}</strong>
+                        </div>
+                        <small class="text-muted d-block">
+                            <i class="fas fa-tag me-1"></i>
+                            {% if order.subtotal > 500 %}
+                            Free Delivery applied
+                            {% endif %}
+                        </small>
+                    </div>
+                    
+                    <!-- Order Updates -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">Order Updates</h6>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="smsUpdates" checked>
+                            <label class="form-check-label small" for="smsUpdates">
+                                SMS updates on order status
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="emailUpdates" checked>
+                            <label class="form-check-label small" for="emailUpdates">
+                                Email updates on order status
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Track Order -->
+                    {% if order.order_status == 'shipped' %}
+                    <div class="d-grid mb-3">
+                        <button class="btn btn-primary" onclick="trackOrder()">
+                            <i class="fas fa-truck"></i> Track Order
+                        </button>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Download Invoice -->
+                    <div class="d-grid">
+                        <button class="btn btn-outline-primary" onclick="downloadInvoice()">
+                            <i class="fas fa-download"></i> Download Invoice
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Delivery Information -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h6 class="mb-3">
+                        <i class="fas fa-truck text-primary me-2"></i>
+                        Delivery Information
+                    </h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-calendar me-2"></i>
+                            <strong>Expected Delivery:</strong><br>
+                            {% if order.order_status == 'delivered' %}
+                            Delivered on {{ order.updated|date:"F d, Y" }}
+                            {% else %}
+                            {{ order.created|date:"F d, Y" }} - {{ order.created|date:"F d, Y"|add_days:7 }}
+                            {% endif %}
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-clock me-2"></i>
+                            <strong>Delivery Time:</strong><br>
+                            9:00 AM - 8:00 PM
+                        </li>
+                        <li>
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Note:</strong><br>
+                            Delivery executive will call before delivery
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Return Policy -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h6 class="mb-3">
+                        <i class="fas fa-undo text-primary me-2"></i>
+                        Return Policy
+                    </h6>
+                    <p class="small text-muted mb-0">
+                        Easy 10 days return and exchange. For complete details, check our 
+                        <a href="#" class="text-decoration-none">Returns Policy</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancelModalLabel">Cancel Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to cancel this order?</p>
+                <div class="mb-3">
+                    <label for="cancelReason" class="form-label">Reason for cancellation:</label>
+                    <select class="form-select" id="cancelReason">
+                        <option selected>Select a reason</option>
+                        <option value="price">Found better price</option>
+                        <option value="delivery">Delivery time too long</option>
+                        <option value="change_mind">Changed my mind</option>
+                        <option value="duplicate">Ordered by mistake</option>
+                        <option value="other">Other reason</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="cancelComments" class="form-label">Additional comments:</label>
+                    <textarea class="form-control" id="cancelComments" rows="3"></textarea>
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Once cancelled, this order cannot be restored.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Go Back</button>
+                <button type="button" class="btn btn-danger" onclick="cancelOrder()">Cancel Order</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Return Item Modals -->
+{% for item in order.items.all %}
+<div class="modal fade" id="returnModal{{ item.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Return Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Returning: <strong>{{ item.product.name }}</strong></p>
+                <div class="mb-3">
+                    <label class="form-label">Reason for return:</label>
+                    <select class="form-select">
+                        <option selected>Select a reason</option>
+                        <option value="defective">Product defective/damaged</option>
+                        <option value="wrong">Wrong item received</option>
+                        <option value="quality">Poor quality</option>
+                        <option value="not_as_described">Not as described</option>
+                        <option value="change_mind">Changed my mind</option>
+                    </select>
+                </div>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Pickup will be scheduled within 24 hours. Refund will be processed after quality check.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="initiateReturn({{ item.id }})">Initiate Return</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-white d-none" 
+     style="z-index: 9999; opacity: 0.9;">
+    <div class="d-flex flex-column justify-content-center align-items-center h-100">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary">Processing...</h4>
+        <p class="text-muted">Please wait</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Cancel order function
+    function cancelOrder() {
+        const reason = document.getElementById('cancelReason').value;
+        const comments = document.getElementById('cancelComments').value;
+        
+        if (!reason || reason === 'Select a reason') {
+            alert('Please select a reason for cancellation');
+            return;
+        }
+        
+        // Show loading overlay
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+        
+        // In a real app, you would make an AJAX call here
+        setTimeout(() => {
+            // Simulate API call
+            console.log('Order cancelled:', { reason, comments });
+            
+            // Show success message and reload
+            alert('Order cancelled successfully!');
+            window.location.reload();
+        }, 1500);
+    }
+    
+    // Pay now function
+    function payNow() {
+        // Show loading overlay
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+        
+        // In a real app, this would redirect to payment gateway
+        setTimeout(() => {
+            // Simulate payment processing
+            console.log('Processing payment for order:', '{{ order.order_id }}');
+            
+            // Show success message and reload
+            alert('Payment processed successfully!');
+            window.location.reload();
+        }, 2000);
+    }
+    
+    // Track order function
+    function trackOrder() {
+        // In a real app, this would open a tracking page or modal
+        window.open('https://tracking.flipkartclone.com/{{ order.order_id }}', '_blank');
+    }
+    
+    // Download invoice function
+    function downloadInvoice() {
+        // Show loading overlay
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+        
+        // In a real app, this would generate and download PDF invoice
+        setTimeout(() => {
+            // Create invoice download
+            const invoiceContent = `
+                Invoice #: INV-{{ order.order_id }}
+                Order #: {{ order.order_id }}
+                Date: {{ order.created|date:"Y-m-d" }}
+                
+                BILL TO:
+                {{ order.first_name }} {{ order.last_name }}
+                {{ order.address }}
+                {{ order.city }}, {{ order.state }} - {{ order.postal_code }}
+                Phone: {{ order.phone }}
+                Email: {{ order.email }}
+                
+                ITEMS:
+                {% for item in order.items.all %}
+                - {{ item.product.name }}: {{ item.quantity }} × ₹{{ item.price }} = ₹{{ item.get_cost }}
+                {% endfor %}
+                
+                SUBTOTAL: ₹{{ order.subtotal }}
+                DISCOUNT: -₹{{ order.subtotal|add:"-1000"|stringformat:".2f" }}
+                SHIPPING: ₹{{ order.shipping_charge }}
+                TAX (18%): ₹{{ order.tax }}
+                TOTAL: ₹{{ order.total }}
+                
+                Payment Method: {{ order.get_payment_method_display }}
+                Payment Status: {{ order.get_payment_status_display }}
+                
+                Thank you for your order!
+            `;
+            
+            // Create download link
+            const blob = new Blob([invoiceContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `invoice-{{ order.order_id }}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            // Hide loading overlay
+            document.getElementById('loadingOverlay').classList.add('d-none');
+        }, 1000);
+    }
+    
+    // Initiate return function
+    function initiateReturn(itemId) {
+        // Show loading overlay
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+        
+        // In a real app, you would make an AJAX call here
+        setTimeout(() => {
+            // Simulate return initiation
+            console.log('Return initiated for item:', itemId);
+            
+            // Hide modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('returnModal' + itemId));
+            modal.hide();
+            
+            // Show success message
+            alert('Return initiated successfully! Our executive will contact you within 24 hours.');
+            
+            // Hide loading overlay
+            document.getElementById('loadingOverlay').classList.add('d-none');
+        }, 1500);
+    }
+    
+    // Print order details
+    function printOrder() {
+        const printContent = document.querySelector('.container').innerHTML;
+        const originalContent = document.body.innerHTML;
+        
+        document.body.innerHTML = `
+            <div style="padding: 20px;">
+                <h2>Order Invoice #{{ order.order_id }}</h2>
+                <hr>
+                ${printContent}
+            </div>
+        `;
+        
+        window.print();
+        document.body.innerHTML = originalContent;
+        window.location.reload();
+    }
+    
+    // Update notification preferences
+    document.getElementById('smsUpdates')?.addEventListener('change', function() {
+        updateNotificationPreference('sms', this.checked);
+    });
+    
+    document.getElementById('emailUpdates')?.addEventListener('change', function() {
+        updateNotificationPreference('email', this.checked);
+    });
+    
+    function updateNotificationPreference(type, enabled) {
+        // In a real app, you would make an AJAX call here
+        console.log(`${type} notifications ${enabled ? 'enabled' : 'disabled'}`);
+    }
+    
+    // Calculate expected delivery date
+    function calculateExpectedDelivery() {
+        const orderDate = new Date('{{ order.created|date:"Y-m-d" }}');
+        const deliveryDate = new Date(orderDate);
+        
+        // Add 7 days for expected delivery
+        deliveryDate.setDate(deliveryDate.getDate() + 7);
+        
+        return deliveryDate.toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+    }
+    
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', function() {
+        // Update delivery date in UI
+        const deliveryElements = document.querySelectorAll('.delivery-date');
+        const expectedDelivery = calculateExpectedDelivery();
+        deliveryElements.forEach(element => {
+            if (element.textContent.includes('Expected:')) {
+                element.textContent = 'Expected: ' + expectedDelivery;
+            }
+        });
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+
+<style>
+    /* Custom styles for order detail page */
+    .sticky-top {
+        position: -webkit-sticky;
+        position: sticky;
+        z-index: 1000;
+    }
+    
+    .card {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card-header {
+        border-bottom: 1px solid #e0e0e0;
+        background-color: #f8f9fa;
+    }
+    
+    .text-danger {
+        color: #2874f0 !important;
+    }
+    
+    /* Timeline styling */
+    .timeline {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin: 0;
+        padding: 0;
+    }
+    
+    .timeline::before {
+        content: '';
+        position: absolute;
+        top: 30px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background-color: #e0e0e0;
+        z-index: 1;
+    }
+    
+    .timeline-step {
+        position: relative;
+        flex: 1;
+        text-align: center;
+        z-index: 2;
+    }
+    
+    .timeline-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 15px;
+        border-radius: 50%;
+        background-color: #e0e0e0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6c757d;
+        font-size: 1.5rem;
+        position: relative;
+        z-index: 2;
+    }
+    
+    .timeline-step.completed .timeline-icon {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .timeline-step.completed::after {
+        content: '';
+        position: absolute;
+        top: 30px;
+        left: 50%;
+        right: 0;
+        height: 2px;
+        background-color: #28a745;
+        z-index: 1;
+    }
+    
+    .timeline-step:last-child.completed::after {
+        display: none;
+    }
+    
+    .timeline-content {
+        padding: 0 10px;
+    }
+    
+    /* Badge styling */
+    .badge {
+        font-weight: 500;
+        padding: 5px 10px;
+        border-radius: 20px;
+    }
+    
+    .badge.bg-success {
+        background-color: #28a745 !important;
+    }
+    
+    .badge.bg-danger {
+        background-color: #dc3545 !important;
+    }
+    
+    .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #000 !important;
+    }
+    
+    .badge.bg-primary {
+        background-color: #2874f0 !important;
+    }
+    
+    /* Table styling */
+    .table {
+        margin-bottom: 0;
+    }
+    
+    .table th {
+        border-top: none;
+        font-weight: 600;
+        color: #6c757d;
+        background-color: #f8f9fa;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(40, 116, 240, 0.05);
+    }
+    
+    /* Button styling */
+    .btn-primary {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    .btn-primary:hover {
+        background-color: #1c5dc1;
+        border-color: #1c5dc1;
+    }
+    
+    .btn-outline-primary {
+        color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    .btn-outline-primary:hover {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    .btn-danger {
+        background-color: #fb641b;
+        border-color: #fb641b;
+    }
+    
+    .btn-danger:hover {
+        background-color: #e55a17;
+        border-color: #e55a17;
+    }
+    
+    /* Alert styling */
+    .alert-info {
+        background-color: #e7f1ff;
+        border-color: #b3d1ff;
+        color: #004085;
+    }
+    
+    .alert-warning {
+        background-color: #fff3cd;
+        border-color: #ffeaa7;
+        color: #856404;
+    }
+    
+    .alert-success {
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+        color: #155724;
+    }
+    
+    /* Loading overlay */
+    #loadingOverlay {
+        background-color: rgba(255, 255, 255, 0.95);
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .timeline {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .timeline::before {
+            display: none;
+        }
+        
+        .timeline-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            text-align: left;
+            width: 100%;
+        }
+    }

@@ -1,0 +1,1481 @@
+<!-- templates/users/register.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}Sign Up - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0">
+                <div class="row g-0">
+                    <!-- Left Column: Registration Form -->
+                    <div class="col-lg-7">
+                        <div class="card-body p-5">
+                            <!-- Logo and Header -->
+                            <div class="text-center mb-5">
+                                <a href="/" class="text-decoration-none">
+                                    <span class="h1 fw-bold text-primary">Flipkart</span>
+                                    <span class="h1 fw-bold text-warning">Clone</span>
+                                </a>
+                                <h3 class="mt-3 mb-2">Create Your Account</h3>
+                                <p class="text-muted">Join millions of happy customers</p>
+                            </div>
+
+                            <!-- Progress Steps -->
+                            <div class="mb-5">
+                                <div class="progress-steps">
+                                    <div class="step active" data-step="1">
+                                        <div class="step-circle">1</div>
+                                        <div class="step-label">Basic Info</div>
+                                    </div>
+                                    <div class="step-line"></div>
+                                    <div class="step" data-step="2">
+                                        <div class="step-circle">2</div>
+                                        <div class="step-label">Contact Info</div>
+                                    </div>
+                                    <div class="step-line"></div>
+                                    <div class="step" data-step="3">
+                                        <div class="step-circle">3</div>
+                                        <div class="step-label">Create Account</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Messages -->
+                            {% if messages %}
+                            <div class="mb-4">
+                                {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            <!-- Multi-step Registration Form -->
+                            <form method="post" action="" id="registrationForm" novalidate>
+                                {% csrf_token %}
+                                
+                                <!-- Step 1: Basic Information -->
+                                <div class="form-step active" id="step1">
+                                    <h4 class="mb-4">
+                                        <i class="fas fa-user-circle me-2 text-primary"></i>
+                                        Basic Information
+                                    </h4>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="first_name" class="form-label">First Name *</label>
+                                            <input type="text" 
+                                                   name="first_name" 
+                                                   id="first_name" 
+                                                   class="form-control"
+                                                   placeholder="Enter your first name"
+                                                   required>
+                                            <div class="invalid-feedback">
+                                                Please enter your first name.
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="last_name" class="form-label">Last Name *</label>
+                                            <input type="text" 
+                                                   name="last_name" 
+                                                   id="last_name" 
+                                                   class="form-control"
+                                                   placeholder="Enter your last name"
+                                                   required>
+                                            <div class="invalid-feedback">
+                                                Please enter your last name.
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <label for="email" class="form-label">Email Address *</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">
+                                                    <i class="fas fa-envelope"></i>
+                                                </span>
+                                                <input type="email" 
+                                                       name="email" 
+                                                       id="email" 
+                                                       class="form-control"
+                                                       placeholder="Enter your email address"
+                                                       required>
+                                            </div>
+                                            <div class="invalid-feedback">
+                                                Please enter a valid email address.
+                                            </div>
+                                            <div class="form-text">
+                                                We'll send a verification link to this email
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="gender" class="form-label">Gender</label>
+                                            <select name="gender" id="gender" class="form-select">
+                                                <option value="">Select Gender</option>
+                                                <option value="M">Male</option>
+                                                <option value="F">Female</option>
+                                                <option value="O">Other</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="date_of_birth" class="form-label">Date of Birth</label>
+                                            <input type="date" 
+                                                   name="date_of_birth" 
+                                                   id="date_of_birth" 
+                                                   class="form-control"
+                                                   max="{{ max_date }}">
+                                            <div class="form-text">
+                                                For personalized offers (Optional)
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4">
+                                        <button type="button" class="btn btn-primary btn-lg w-100" onclick="nextStep()">
+                                            Continue
+                                            <i class="fas fa-arrow-right ms-2"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 2: Contact Information -->
+                                <div class="form-step d-none" id="step2">
+                                    <h4 class="mb-4">
+                                        <i class="fas fa-address-book me-2 text-primary"></i>
+                                        Contact Information
+                                    </h4>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label for="phone" class="form-label">Mobile Number *</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">+91</span>
+                                                <input type="tel" 
+                                                       name="phone" 
+                                                       id="phone" 
+                                                       class="form-control"
+                                                       placeholder="Enter 10-digit mobile number"
+                                                       pattern="[0-9]{10}"
+                                                       maxlength="10"
+                                                       required>
+                                                <button class="btn btn-outline-secondary" type="button" id="sendOtpBtn" onclick="sendOTP()">
+                                                    Send OTP
+                                                </button>
+                                            </div>
+                                            <div class="invalid-feedback">
+                                                Please enter a valid 10-digit mobile number.
+                                            </div>
+                                            <div class="form-text">
+                                                Required for delivery updates and OTP login
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- OTP Verification -->
+                                        <div class="col-12" id="otpSection" style="display: none;">
+                                            <label class="form-label">Enter OTP *</label>
+                                            <div class="otp-container mb-3">
+                                                <div class="d-flex justify-content-between gap-2">
+                                                    {% for i in "123456" %}
+                                                    <input type="text" 
+                                                           class="form-control text-center otp-input" 
+                                                           maxlength="1"
+                                                           data-index="{{ forloop.counter0 }}"
+                                                           style="height: 60px; font-size: 1.5rem;">
+                                                    {% endfor %}
+                                                </div>
+                                                <input type="hidden" id="otpValue" name="otp">
+                                            </div>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <small class="text-muted" id="otpTimer">
+                                                    Resend OTP in <span id="countdown">60</span> seconds
+                                                </small>
+                                                <button type="button" class="btn btn-link p-0" id="resendOtpBtn" disabled onclick="resendOTP()">
+                                                    Resend OTP
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <label for="address" class="form-label">Address (Optional)</label>
+                                            <textarea name="address" 
+                                                      id="address" 
+                                                      class="form-control" 
+                                                      rows="3"
+                                                      placeholder="Enter your address for faster checkout"></textarea>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="city" class="form-label">City</label>
+                                            <input type="text" 
+                                                   name="city" 
+                                                   id="city" 
+                                                   class="form-control"
+                                                   placeholder="Enter your city">
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="pincode" class="form-label">Pincode</label>
+                                            <input type="text" 
+                                                   name="pincode" 
+                                                   id="pincode" 
+                                                   class="form-control"
+                                                   placeholder="Enter pincode"
+                                                   pattern="[0-9]{6}"
+                                                   maxlength="6">
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="saveAddress" name="save_address">
+                                                <label class="form-check-label" for="saveAddress">
+                                                    Save this address for faster checkout
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 d-flex gap-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-lg flex-fill" onclick="prevStep()">
+                                            <i class="fas fa-arrow-left me-2"></i>
+                                            Back
+                                        </button>
+                                        <button type="button" class="btn btn-primary btn-lg flex-fill" onclick="nextStep()">
+                                            Continue
+                                            <i class="fas fa-arrow-right ms-2"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 3: Create Account -->
+                                <div class="form-step d-none" id="step3">
+                                    <h4 class="mb-4">
+                                        <i class="fas fa-shield-alt me-2 text-primary"></i>
+                                        Create Account
+                                    </h4>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label for="username" class="form-label">Username *</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">
+                                                    <i class="fas fa-at"></i>
+                                                </span>
+                                                <input type="text" 
+                                                       name="username" 
+                                                       id="username" 
+                                                       class="form-control"
+                                                       placeholder="Choose a username"
+                                                       required
+                                                       minlength="3"
+                                                       maxlength="30">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="checkUsername()">
+                                                    Check Availability
+                                                </button>
+                                            </div>
+                                            <div class="invalid-feedback">
+                                                Username must be 3-30 characters (letters, numbers, underscore).
+                                            </div>
+                                            <div class="form-text">
+                                                This will be your unique identifier
+                                            </div>
+                                            <div class="mt-2" id="usernameStatus"></div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="password1" class="form-label">Password *</label>
+                                            <div class="input-group">
+                                                <input type="password" 
+                                                       name="password1" 
+                                                       id="password1" 
+                                                       class="form-control"
+                                                       placeholder="Create a password"
+                                                       required
+                                                       minlength="8">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password1', this)">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                            <div class="invalid-feedback">
+                                                Password must be at least 8 characters long.
+                                            </div>
+                                            <div class="password-strength mt-2">
+                                                <div class="progress mb-1" style="height: 5px;">
+                                                    <div class="progress-bar" id="passwordStrengthBar" role="progressbar" style="width: 0%"></div>
+                                                </div>
+                                                <small id="passwordStrengthText" class="text-muted">Password strength</small>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="password2" class="form-label">Confirm Password *</label>
+                                            <div class="input-group">
+                                                <input type="password" 
+                                                       name="password2" 
+                                                       id="password2" 
+                                                       class="form-control"
+                                                       placeholder="Confirm your password"
+                                                       required>
+                                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password2', this)">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                            <div class="invalid-feedback">
+                                                Passwords do not match.
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="terms" name="terms" required>
+                                                <label class="form-check-label" for="terms">
+                                                    I agree to the 
+                                                    <a href="#" class="text-decoration-none" onclick="showTermsModal()">Terms of Service</a>
+                                                    and 
+                                                    <a href="#" class="text-decoration-none" onclick="showPrivacyModal()">Privacy Policy</a>
+                                                    *
+                                                </label>
+                                                <div class="invalid-feedback">
+                                                    You must agree to the terms and conditions.
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="newsletter" name="newsletter" checked>
+                                                <label class="form-check-label" for="newsletter">
+                                                    Sign up for newsletters and receive exclusive offers
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="whatsapp_updates" name="whatsapp_updates">
+                                                <label class="form-check-label" for="whatsapp_updates">
+                                                    Receive order updates on WhatsApp
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 d-flex gap-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-lg flex-fill" onclick="prevStep()">
+                                            <i class="fas fa-arrow-left me-2"></i>
+                                            Back
+                                        </button>
+                                        <button type="submit" class="btn btn-success btn-lg flex-fill" id="submitBtn">
+                                            <i class="fas fa-user-plus me-2"></i>
+                                            Create Account
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            
+                            <!-- Divider -->
+                            <div class="position-relative text-center my-5">
+                                <hr>
+                                <span class="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted">
+                                    OR SIGN UP WITH
+                                </span>
+                            </div>
+                            
+                            <!-- Social Registration -->
+                            <div class="row g-2 mb-4">
+                                <div class="col-md-6">
+                                    <button type="button" class="btn btn-outline-primary w-100 py-3" onclick="socialSignup('google')">
+                                        <i class="fab fa-google me-2"></i> Google
+                                    </button>
+                                </div>
+                                <div class="col-md-6">
+                                    <button type="button" class="btn btn-outline-dark w-100 py-3" onclick="socialSignup('facebook')">
+                                        <i class="fab fa-facebook-f me-2"></i> Facebook
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Login Link -->
+                            <div class="text-center">
+                                <p class="mb-0">
+                                    Already have an account?
+                                    <a href="{% url 'users:login' %}" class="text-decoration-none fw-bold">
+                                        Login here
+                                    </a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column: Benefits -->
+                    <div class="col-lg-5 bg-primary text-white d-none d-lg-block">
+                        <div class="card-body p-5 h-100 d-flex flex-column justify-content-center">
+                            <div class="text-center mb-5">
+                                <i class="fas fa-gift fa-5x mb-4"></i>
+                                <h2 class="mb-3">Welcome to Flipkart Clone!</h2>
+                                <p class="lead opacity-75">Join our community of happy shoppers</p>
+                            </div>
+                            
+                            <!-- Benefits List -->
+                            <div class="mb-5">
+                                <h4 class="mb-4">
+                                    <i class="fas fa-star me-2"></i>
+                                    Why Sign Up?
+                                </h4>
+                                <ul class="list-unstyled">
+                                    <li class="mb-3">
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>Exclusive Deals:</strong> Get access to members-only discounts
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>Fast Checkout:</strong> Save your details for quicker purchases
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>Order Tracking:</strong> Real-time updates on your deliveries
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>Wishlist:</strong> Save items for later
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>Personalized Recommendations:</strong> Discover products you'll love
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>Easy Returns:</strong> Hassle-free return process
+                                    </li>
+                                    <li>
+                                        <i class="fas fa-check-circle me-2"></i>
+                                        <strong>24/7 Support:</strong> We're here to help anytime
+                                    </li>
+                                </ul>
+                            </div>
+                            
+                            <!-- Security Info -->
+                            <div class="mt-auto">
+                                <div class="card bg-white bg-opacity-10 border-0">
+                                    <div class="card-body">
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-shield-alt fa-3x me-3"></i>
+                                            <div>
+                                                <h5 class="mb-1">100% Secure Registration</h5>
+                                                <p class="mb-0 small opacity-75">
+                                                    Your information is protected with bank-level security
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Trust Badges -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body text-center py-3">
+                            <div class="row align-items-center">
+                                <div class="col-md-3 mb-3 mb-md-0">
+                                    <i class="fas fa-lock fa-2x text-success me-2"></i>
+                                    <span class="fw-bold">Secure Registration</span>
+                                </div>
+                                <div class="col-md-3 mb-3 mb-md-0">
+                                    <i class="fas fa-bolt fa-2x text-warning me-2"></i>
+                                    <span class="fw-bold">Quick Checkout</span>
+                                </div>
+                                <div class="col-md-3 mb-3 mb-md-0">
+                                    <i class="fas fa-truck fa-2x text-primary me-2"></i>
+                                    <span class="fw-bold">Free Delivery*</span>
+                                </div>
+                                <div class="col-md-3">
+                                    <i class="fas fa-undo fa-2x text-info me-2"></i>
+                                    <span class="fw-bold">Easy Returns</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms of Service Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-file-contract me-2"></i>
+                    Terms of Service
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="terms-content" style="max-height: 400px; overflow-y: auto;">
+                    <!-- Terms content would go here -->
+                    <h5>Welcome to Flipkart Clone!</h5>
+                    <p>Please read these terms carefully before using our service.</p>
+                    <!-- Add full terms content -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">I Agree</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Privacy Policy Modal -->
+<div class="modal fade" id="privacyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-shield me-2"></i>
+                    Privacy Policy
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="privacy-content" style="max-height: 400px; overflow-y: auto;">
+                    <!-- Privacy policy content would go here -->
+                    <h5>Your Privacy Matters</h5>
+                    <p>We are committed to protecting your personal information.</p>
+                    <!-- Add full privacy policy content -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999;"></div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-white d-none" 
+     style="z-index: 9999; opacity: 0.9;">
+    <div class="d-flex flex-column justify-content-center align-items-center h-100">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary">Creating Your Account...</h4>
+        <p class="text-muted">Please wait while we set up your account</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Progress Steps */
+    .progress-steps {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+    }
+    
+    .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 2;
+    }
+    
+    .step-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #e9ecef;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .step.active .step-circle {
+        background-color: #2874f0;
+        color: white;
+        border-color: #2874f0;
+        box-shadow: 0 0 0 4px rgba(40, 116, 240, 0.2);
+    }
+    
+    .step.completed .step-circle {
+        background-color: #28a745;
+        color: white;
+        border-color: #28a745;
+    }
+    
+    .step-label {
+        margin-top: 8px;
+        font-size: 0.875rem;
+        color: #6c757d;
+        text-align: center;
+    }
+    
+    .step.active .step-label {
+        color: #2874f0;
+        font-weight: 500;
+    }
+    
+    .step-line {
+        flex: 1;
+        height: 2px;
+        background-color: #e9ecef;
+        margin: 0 10px;
+    }
+    
+    .step-line.active {
+        background-color: #2874f0;
+    }
+    
+    /* Form Steps */
+    .form-step {
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Form Styling */
+    .form-control, .form-select {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #2874f0;
+        box-shadow: 0 0 0 0.2rem rgba(40, 116, 240, 0.25);
+    }
+    
+    .form-control.is-invalid {
+        border-color: #dc3545;
+    }
+    
+    .form-control.is-valid {
+        border-color: #28a745;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background-color: #2874f0;
+        border-color: #2874f0;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 0.75rem 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+        background-color: #1c5dc1;
+        border-color: #1c5dc1;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(40, 116, 240, 0.3);
+    }
+    
+    .btn-success {
+        background-color: #28a745;
+        border-color: #28a745;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 0.75rem 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-success:hover {
+        background-color: #218838;
+        border-color: #218838;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+    }
+    
+    /* OTP Inputs */
+    .otp-input {
+        border: 2px solid #e0e0e0;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    
+    .otp-input:focus {
+        border-color: #2874f0;
+        box-shadow: 0 0 0 0.2rem rgba(40, 116, 240, 0.25);
+    }
+    
+    .otp-input.filled {
+        border-color: #28a745;
+        background-color: rgba(40, 167, 69, 0.1);
+    }
+    
+    /* Password Strength */
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+    
+    /* Colors */
+    .text-primary {
+        color: #2874f0 !important;
+    }
+    
+    .text-warning {
+        color: #ff9f00 !important;
+    }
+    
+    .bg-primary {
+        background: linear-gradient(135deg, #2874f0 0%, #1c5dc1 100%) !important;
+    }
+    
+    /* Card */
+    .card {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    
+    .card-body {
+        padding: 2.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .progress-steps {
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .step-line {
+            display: none;
+        }
+        
+        .step {
+            flex: 0 0 auto;
+        }
+        
+        .btn-lg {
+            padding: 0.75rem;
+            font-size: 1rem;
+        }
+        
+        .otp-input {
+            height: 50px !important;
+            font-size: 1.25rem !important;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .h1 {
+            font-size: 2rem;
+        }
+        
+        .h3 {
+            font-size: 1.5rem;
+        }
+        
+        .input-group .btn {
+            font-size: 0.875rem;
+            padding: 0.5rem;
+        }
+        
+        .otp-input {
+            height: 45px !important;
+            font-size: 1.125rem !important;
+            width: 40px !important;
+        }
+        
+        .step-circle {
+            width: 35px;
+            height: 35px;
+            font-size: 0.875rem;
+        }
+        
+        .step-label {
+            font-size: 0.75rem;
+        }
+    }
+    
+    @media (max-width: 400px) {
+        .otp-input {
+            height: 40px !important;
+            font-size: 1rem !important;
+            width: 35px !important;
+        }
+        
+        .btn {
+            font-size: 0.875rem;
+        }
+    }
+    
+    /* Loading Overlay */
+    #loadingOverlay {
+        background-color: rgba(255, 255, 255, 0.95);
+    }
+    
+    /* Toast */
+    .toast {
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* List styling */
+    .list-unstyled li {
+        padding-left: 0;
+        line-height: 1.6;
+    }
+    
+    /* Form check */
+    .form-check-input:checked {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+    
+    .form-check-input:focus {
+        border-color: #2874f0;
+        box-shadow: 0 0 0 0.2rem rgba(40, 116, 240, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Global variables
+    let currentStep = 1;
+    let otpSent = false;
+    let otpVerified = false;
+    let otpTimer = null;
+    let usernameAvailable = false;
+    
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set max date for date of birth (minimum 18 years old)
+        const today = new Date();
+        const maxDate = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+        document.getElementById('date_of_birth').max = maxDate.toISOString().split('T')[0];
+        
+        // Setup form validation
+        setupFormValidation();
+        
+        // Setup OTP inputs
+        setupOTPInputs();
+        
+        // Setup password strength meter
+        setupPasswordStrengthMeter();
+        
+        // Focus on first input
+        document.getElementById('first_name').focus();
+    });
+    
+    // Setup form validation
+    function setupFormValidation() {
+        // Basic info validation
+        document.getElementById('first_name').addEventListener('blur', validateName);
+        document.getElementById('last_name').addEventListener('blur', validateName);
+        document.getElementById('email').addEventListener('blur', validateEmail);
+        
+        // Contact info validation
+        document.getElementById('phone').addEventListener('blur', validatePhone);
+        document.getElementById('pincode').addEventListener('blur', validatePincode);
+        
+        // Account creation validation
+        document.getElementById('username').addEventListener('blur', validateUsername);
+        document.getElementById('password1').addEventListener('input', validatePassword);
+        document.getElementById('password2').addEventListener('blur', validateConfirmPassword);
+        
+        // Form submission
+        document.getElementById('registrationForm').addEventListener('submit', handleSubmit);
+    }
+    
+    // Navigate to next step
+    function nextStep() {
+        if (!validateCurrentStep()) {
+            return;
+        }
+        
+        // Hide current step
+        document.getElementById(`step${currentStep}`).classList.add('d-none');
+        
+        // Update progress steps
+        document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+        document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('completed');
+        if (currentStep < 3) {
+            document.querySelectorAll('.step-line')[currentStep - 1].classList.add('active');
+        }
+        
+        // Show next step
+        currentStep++;
+        document.getElementById(`step${currentStep}`).classList.remove('d-none');
+        
+        // Update progress steps
+        document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('active');
+        
+        // Scroll to top of form
+        document.getElementById(`step${currentStep}`).scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    // Navigate to previous step
+    function prevStep() {
+        // Hide current step
+        document.getElementById(`step${currentStep}`).classList.add('d-none');
+        
+        // Update progress steps
+        document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+        if (currentStep < 4) {
+            document.querySelectorAll('.step-line')[currentStep - 1].classList.remove('active');
+        }
+        
+        // Show previous step
+        currentStep--;
+        document.getElementById(`step${currentStep}`).classList.remove('d-none');
+        
+        // Update progress steps
+        document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('active');
+        
+        // Scroll to top of form
+        document.getElementById(`step${currentStep}`).scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    // Validate current step
+    function validateCurrentStep() {
+        let isValid = true;
+        
+        switch(currentStep) {
+            case 1:
+                isValid = validateStep1();
+                break;
+            case 2:
+                isValid = validateStep2();
+                break;
+            case 3:
+                isValid = validateStep3();
+                break;
+        }
+        
+        if (!isValid) {
+            showToast('Please fill all required fields correctly', 'error');
+        }
+        
+        return isValid;
+    }
+    
+    // Validate Step 1
+    function validateStep1() {
+        let valid = true;
+        
+        if (!validateField('first_name', validateName)) valid = false;
+        if (!validateField('last_name', validateName)) valid = false;
+        if (!validateField('email', validateEmail)) valid = false;
+        
+        return valid;
+    }
+    
+    // Validate Step 2
+    function validateStep2() {
+        let valid = true;
+        
+        if (!validateField('phone', validatePhone)) valid = false;
+        
+        // Check OTP if sent
+        if (otpSent && !otpVerified) {
+            const otpValue = document.getElementById('otpValue').value;
+            if (otpValue.length !== 6) {
+                showToast('Please enter the complete OTP', 'error');
+                valid = false;
+            }
+        }
+        
+        return valid;
+    }
+    
+    // Validate Step 3
+    function validateStep3() {
+        let valid = true;
+        
+        if (!validateField('username', validateUsername)) valid = false;
+        if (!validateField('password1', validatePassword)) valid = false;
+        if (!validateField('password2', validateConfirmPassword)) valid = false;
+        
+        // Check terms agreement
+        const terms = document.getElementById('terms');
+        if (!terms.checked) {
+            terms.classList.add('is-invalid');
+            valid = false;
+        } else {
+            terms.classList.remove('is-invalid');
+        }
+        
+        return valid;
+    }
+    
+    // Validate individual field
+    function validateField(fieldId, validationFunction) {
+        const field = document.getElementById(fieldId);
+        const isValid = validationFunction.call(null, { target: field });
+        
+        if (!isValid) {
+            field.classList.add('is-invalid');
+        } else {
+            field.classList.remove('is-invalid');
+            field.classList.add('is-valid');
+        }
+        
+        return isValid;
+    }
+    
+    // Validation functions
+    function validateName(e) {
+        const value = e.target.value.trim();
+        return value.length >= 2 && value.length <= 50;
+    }
+    
+    function validateEmail(e) {
+        const value = e.target.value.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(value);
+    }
+    
+    function validatePhone(e) {
+        const value = e.target.value.trim();
+        const phoneRegex = /^\d{10}$/;
+        return phoneRegex.test(value);
+    }
+    
+    function validatePincode(e) {
+        const value = e.target.value.trim();
+        if (!value) return true; // Optional
+        const pincodeRegex = /^\d{6}$/;
+        return pincodeRegex.test(value);
+    }
+    
+    function validateUsername(e) {
+        const value = e.target.value.trim();
+        const usernameRegex = /^[a-zA-Z0-9_]{3,30}$/;
+        return usernameRegex.test(value);
+    }
+    
+    function validatePassword(e) {
+        const value = e.target.value;
+        return value.length >= 8;
+    }
+    
+    function validateConfirmPassword(e) {
+        const password1 = document.getElementById('password1').value;
+        const password2 = e.target.value;
+        return password1 === password2 && password1.length >= 8;
+    }
+    
+    // Setup OTP inputs
+    function setupOTPInputs() {
+        const otpInputs = document.querySelectorAll('.otp-input');
+        
+        otpInputs.forEach((input, index) => {
+            // Allow only numbers
+            input.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                
+                if (this.value.length === 1) {
+                    this.classList.add('filled');
+                    
+                    // Move to next input
+                    if (index < otpInputs.length - 1) {
+                        otpInputs[index + 1].focus();
+                    }
+                } else {
+                    this.classList.remove('filled');
+                }
+                
+                // Update hidden OTP value
+                updateOTPValue();
+            });
+            
+            // Handle backspace
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && this.value === '' && index > 0) {
+                    otpInputs[index - 1].focus();
+                }
+            });
+            
+            // Handle paste
+            input.addEventListener('paste', function(e) {
+                e.preventDefault();
+                const pastedData = e.clipboardData.getData('text').replace(/[^0-9]/g, '');
+                
+                if (pastedData.length === 6) {
+                    otpInputs.forEach((input, i) => {
+                        if (i < pastedData.length) {
+                            input.value = pastedData[i];
+                            input.classList.add('filled');
+                        }
+                    });
+                    updateOTPValue();
+                    otpInputs[5].focus();
+                }
+            });
+        });
+    }
+    
+    // Update OTP value
+    function updateOTPValue() {
+        const otpInputs = document.querySelectorAll('.otp-input');
+        let otp = '';
+        otpInputs.forEach(input => {
+            otp += input.value;
+        });
+        document.getElementById('otpValue').value = otp;
+        
+        // Auto-verify if complete
+        if (otp.length === 6) {
+            verifyOTP();
+        }
+    }
+    
+    // Send OTP
+    function sendOTP() {
+        const phone = document.getElementById('phone').value;
+        
+        if (!validatePhone({ target: { value: phone } })) {
+            showToast('Please enter a valid 10-digit mobile number', 'error');
+            return;
+        }
+        
+        // Show loading
+        showLoading();
+        
+        // Simulate OTP sending
+        setTimeout(() => {
+            hideLoading();
+            
+            // Show OTP section
+            document.getElementById('otpSection').style.display = 'block';
+            otpSent = true;
+            
+            // Start OTP timer
+            startOTPTimer();
+            
+            // Focus on first OTP input
+            document.querySelector('.otp-input').focus();
+            
+            showToast('OTP sent to your mobile number', 'success');
+        }, 1500);
+    }
+    
+    // Start OTP timer
+    function startOTPTimer() {
+        let timeLeft = 60;
+        const countdownElement = document.getElementById('countdown');
+        const resendBtn = document.getElementById('resendOtpBtn');
+        
+        // Clear existing timer
+        if (otpTimer) clearInterval(otpTimer);
+        
+        otpTimer = setInterval(() => {
+            timeLeft--;
+            countdownElement.textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                clearInterval(otpTimer);
+                resendBtn.disabled = false;
+                resendBtn.classList.remove('disabled');
+            }
+        }, 1000);
+    }
+    
+    // Resend OTP
+    function resendOTP() {
+        const phone = document.getElementById('phone').value;
+        
+        if (!phone) {
+            showToast('Please enter your mobile number first', 'error');
+            return;
+        }
+        
+        showLoading();
+        
+        setTimeout(() => {
+            hideLoading();
+            
+            // Reset OTP inputs
+            document.querySelectorAll('.otp-input').forEach(input => {
+                input.value = '';
+                input.classList.remove('filled');
+            });
+            updateOTPValue();
+            
+            // Restart timer
+            document.getElementById('resendOtpBtn').disabled = true;
+            document.getElementById('resendOtpBtn').classList.add('disabled');
+            document.getElementById('countdown').textContent = '60';
+            startOTPTimer();
+            
+            // Focus on first input
+            document.querySelector('.otp-input').focus();
+            
+            showToast('New OTP sent to your mobile number', 'success');
+        }, 1000);
+    }
+    
+    // Verify OTP
+    function verifyOTP() {
+        const otp = document.getElementById('otpValue').value;
+        
+        if (otp.length !== 6) {
+            return;
+        }
+        
+        // In a real app, this would verify with backend
+        // For demo, accept any 6-digit OTP
+        showLoading();
+        
+        setTimeout(() => {
+            hideLoading();
+            otpVerified = true;
+            showToast('Mobile number verified successfully!', 'success');
+        }, 1000);
+    }
+    
+    // Check username availability
+    function checkUsername() {
+        const username = document.getElementById('username').value.trim();
+        
+        if (!validateUsername({ target: { value: username } })) {
+            showToast('Please enter a valid username (3-30 characters, letters, numbers, underscore)', 'error');
+            return;
+        }
+        
+        showLoading();
+        
+        // Simulate API call
+        setTimeout(() => {
+            hideLoading();
+            
+            // For demo, assume username is available if it's not 'admin' or 'test'
+            const takenUsernames = ['admin', 'test', 'user', 'demo'];
+            
+            if (takenUsernames.includes(username.toLowerCase())) {
+                usernameAvailable = false;
+                document.getElementById('usernameStatus').innerHTML = `
+                    <div class="alert alert-danger py-2 mb-0">
+                        <i class="fas fa-times-circle me-2"></i>Username "${username}" is already taken
+                    </div>
+                `;
+                document.getElementById('username').classList.add('is-invalid');
+                document.getElementById('username').classList.remove('is-valid');
+            } else {
+                usernameAvailable = true;
+                document.getElementById('usernameStatus').innerHTML = `
+                    <div class="alert alert-success py-2 mb-0">
+                        <i class="fas fa-check-circle me-2"></i>Username "${username}" is available
+                    </div>
+                `;
+                document.getElementById('username').classList.remove('is-invalid');
+                document.getElementById('username').classList.add('is-valid');
+            }
+        }, 1000);
+    }
+    
+    // Setup password strength meter
+    function setupPasswordStrengthMeter() {
+        const passwordInput = document.getElementById('password1');
+        const strengthBar = document.getElementById('passwordStrengthBar');
+        const strengthText = document.getElementById('passwordStrengthText');
+        
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            const strength = calculatePasswordStrength(password);
+            
+            // Update progress bar
+            strengthBar.style.width = strength.score + '%';
+            
+            // Update color and text
+            if (strength.score < 40) {
+                strengthBar.className = 'progress-bar bg-danger';
+                strengthText.textContent = 'Weak password';
+                strengthText.className = 'text-danger';
+            } else if (strength.score < 70) {
+                strengthBar.className = 'progress-bar bg-warning';
+                strengthText.textContent = 'Moderate password';
+                strengthText.className = 'text-warning';
+            } else if (strength.score < 90) {
+                strengthBar.className = 'progress-bar bg-info';
+                strengthText.textContent = 'Good password';
+                strengthText.className = 'text-info';
+            } else {
+                strengthBar.className = 'progress-bar bg-success';
+                strengthText.textContent = 'Strong password';
+                strengthText.className = 'text-success';
+            }
+        });
+    }
+    
+    // Calculate password strength
+    function calculatePasswordStrength(password) {
+        let score = 0;
+        
+        if (!password) return { score: 0, strength: 'empty' };
+        
+        // Length score
+        if (password.length >= 8) score += 25;
+        if (password.length >= 12) score += 15;
+        
+        // Character variety
+        if (/[a-z]/.test(password)) score += 10;
+        if (/[A-Z]/.test(password)) score += 10;
+        if (/[0-9]/.test(password)) score += 10;
+        if (/[^a-zA-Z0-9]/.test(password)) score += 10;
+        
+        // Bonus for no common patterns
+        if (!/(password|12345|qwerty)/i.test(password)) score += 20;
+        
+        return { score: Math.min(score, 100), strength: score < 40 ? 'weak' : score < 70 ? 'moderate' : score < 90 ? 'good' : 'strong' };
+    }
+    
+    // Toggle password visibility
+    function togglePassword(inputId, button) {
+        const input = document.getElementById(inputId);
+        const icon = button.querySelector('i');
+        
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+    
+    // Show terms modal
+    function showTermsModal() {
+        const modal = new bootstrap.Modal(document.getElementById('termsModal'));
+        modal.show();
+    }
+    
+    // Show privacy modal
+    function showPrivacyModal() {
+        const modal = new bootstrap.Modal(document.getElementById('privacyModal'));
+        modal.show();
+    }
+    
+    // Social signup
+    function socialSignup(provider) {
+        showToast(`${provider.charAt(0).toUpperCase() + provider.slice(1)} signup is not implemented yet`, 'info');
+    }
+    
+    // Handle form submission
+    function handleSubmit(event) {
+        event.preventDefault();
+        
+        // Validate all steps
+        if (!validateStep1() || !validateStep2() || !validateStep3()) {
+            showToast('Please fill all required fields correctly', 'error');
+            return;
+        }
+        
+        // Check OTP verification
+        if (otpSent && !otpVerified) {
+            showToast('Please verify your mobile number with OTP', 'error');
+            return;
+        }
+        
+        // Check username availability
+        if (!usernameAvailable) {
+            showToast('Please choose an available username', 'error');
+            return;
+        }
+        
+        // Show loading
+        showLoading();
+        
+        // Submit form after delay
+        setTimeout(() => {
+            // In a real app, this would submit the form
+            // For demo, show success message
+            hideLoading();
+            
+            // Show success message
+            showToast('Account created successfully! Redirecting to login...', 'success');
+            
+            // Redirect to login after delay
+            setTimeout(() => {
+                window.location.href = "{% url 'users:login' %}";
+            }, 2000);
+        }, 2000);
+    }
+    
+    // Show loading overlay
+    function showLoading() {
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+        document.getElementById('submitBtn').disabled = true;
+    }
+    
+    // Hide loading overlay
+    function hideLoading() {
+        document.getElementById('loadingOverlay').classList.add('d-none');
+        document.getElementById('submitBtn').disabled = false;
+    }
+    
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toastContainer');
+        
+        const toastId = 'toast-' + Date.now();
+        const toast = document.createElement('div');
+        toast.id = toastId;
+        toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+        
+        toastContainer.appendChild(toast);
+        
+        const bsToast = new bootstrap.Toast(toast, {
+            autohide: true,
+            delay: 5000
+        });
+        bsToast.show();
+        
+        toast.addEventListener('hidden.bs.toast', function() {
+            toast.remove();
+        });
+    }
+</script>
+{% endblock %}

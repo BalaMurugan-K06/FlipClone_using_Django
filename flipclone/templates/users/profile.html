@@ -1,0 +1,1349 @@
+<!-- templates/users/profile.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}My Profile - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <!-- Left Sidebar - Profile Navigation -->
+        <div class="col-lg-3 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <!-- User Profile Summary -->
+                    <div class="text-center mb-4">
+                        <div class="position-relative d-inline-block mb-3">
+                            {% if user.profile.avatar %}
+                            <img src="{{ user.profile.avatar.url }}"
+                                alt="{{ user.get_full_name|default:user.username }}" class="rounded-circle border"
+                                style="width: 100px; height: 100px; object-fit: cover;">
+                            {% else %}
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                                style="width: 100px; height: 100px; font-size: 2.5rem;">
+                                {{ user.username|first|upper }}
+                            </div>
+                            {% endif %}
+                            <button class="btn btn-sm btn-light rounded-circle position-absolute bottom-0 end-0 border"
+                                style="width: 30px; height: 30px;"
+                                onclick="document.getElementById('avatarInput').click()" title="Change Photo">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                            <input type="file" id="avatarInput" class="d-none" accept="image/*"
+                                onchange="uploadAvatar(event)">
+                        </div>
+                        <h5 class="mb-1">{{ user.get_full_name|default:user.username }}</h5>
+                        <p class="text-muted small mb-0">{{ user.email }}</p>
+                        {% if user.profile.phone_number %}
+                        <p class="text-muted small">
+                            <i class="fas fa-phone-alt me-1"></i>{{ user.profile.phone_number }}
+                        </p>
+                        {% endif %}
+                        <div class="mt-2">
+                            <span class="badge bg-success">
+                                <i class="fas fa-star me-1"></i>Member since {{ user.date_joined|date:"M Y" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Menu -->
+                    <div class="list-group list-group-flush">
+                        <a href="#personal-info" class="list-group-item list-group-item-action active"
+                            data-bs-toggle="collapse" data-bs-target="#personalInfoCollapse">
+                            <i class="fas fa-user-circle me-2"></i>Personal Information
+                        </a>
+                        <div class="collapse show" id="personalInfoCollapse">
+                            <div class="list-group list-group-flush ps-4">
+                                <a href="#basic-info" class="list-group-item list-group-item-action"
+                                    onclick="showSection('basic-info')">
+                                    <i class="fas fa-id-card me-2"></i>Basic Information
+                                </a>
+                                <a href="#contact-info" class="list-group-item list-group-item-action"
+                                    onclick="showSection('contact-info')">
+                                    <i class="fas fa-address-book me-2"></i>Contact Details
+                                </a>
+                                <a href="#security" class="list-group-item list-group-item-action"
+                                    onclick="showSection('security')">
+                                    <i class="fas fa-shield-alt me-2"></i>Login & Security
+                                </a>
+                            </div>
+                        </div>
+
+                        <a href="#orders" class="list-group-item list-group-item-action"
+                            onclick="showSection('orders')">
+                            <i class="fas fa-shopping-bag me-2"></i>My Orders
+                            {% if pending_orders_count %}
+                            <span class="badge bg-danger float-end">{{ pending_orders_count }}</span>
+                            {% endif %}
+                        </a>
+
+                        <a href="#addresses" class="list-group-item list-group-item-action"
+                            onclick="showSection('addresses')">
+                            <i class="fas fa-map-marker-alt me-2"></i>Saved Addresses
+                            {% if addresses.count %}
+                            <span class="badge bg-info float-end">{{ addresses.count }}</span>
+                            {% endif %}
+                        </a>
+
+                        <a href="#wishlist" class="list-group-item list-group-item-action"
+                            onclick="showSection('wishlist')">
+                            <i class="fas fa-heart me-2"></i>My Wishlist
+                            {% if wishlist_count %}
+                            <span class="badge bg-warning float-end">{{ wishlist_count }}</span>
+                            {% endif %}
+                        </a>
+
+                        <a href="#payments" class="list-group-item list-group-item-action"
+                            onclick="showSection('payments')">
+                            <i class="fas fa-credit-card me-2"></i>Payments & Refunds
+                        </a>
+
+                        <a href="#notifications" class="list-group-item list-group-item-action"
+                            onclick="showSection('notifications')">
+                            <i class="fas fa-bell me-2"></i>Notifications
+                        </a>
+
+                        <a href="#reviews" class="list-group-item list-group-item-action"
+                            onclick="showSection('reviews')">
+                            <i class="fas fa-comment-alt me-2"></i>My Reviews
+                        </a>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="mb-3">
+                            <i class="fas fa-chart-line me-2"></i>Quick Stats
+                        </h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="card bg-light border-0">
+                                    <div class="card-body text-center py-2">
+                                        <h4 class="mb-0 text-primary">{{ total_orders }}</h4>
+                                        <small class="text-muted">Orders</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card bg-light border-0">
+                                    <div class="card-body text-center py-2">
+                                        <h4 class="mb-0 text-success">₹{{ total_spent|default:"0" }}</h4>
+                                        <small class="text-muted">Total Spent</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Content Area -->
+        <div class="col-lg-9">
+            <!-- Messages -->
+            {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Profile Header -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1">My Profile</h2>
+                            <p class="text-muted mb-0">Manage your account settings and preferences</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-primary" onclick="showSection('security')">
+                                <i class="fas fa-key me-2"></i>Change Password
+                            </button>
+                            <button class="btn btn-outline-danger" onclick="showLogoutModal()">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Basic Information -->
+            <div id="basic-info" class="profile-section">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-id-card me-2 text-primary"></i>Basic Information
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{% url 'users:update_profile' %}" id="basicInfoForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="basic_info">
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="id_first_name" class="form-label">First Name</label>
+                                    <input type="text" name="first_name" id="id_first_name" class="form-control"
+                                        value="{{ user.first_name }}" placeholder="Enter first name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="id_last_name" class="form-label">Last Name</label>
+                                    <input type="text" name="last_name" id="id_last_name" class="form-control"
+                                        value="{{ user.last_name }}" placeholder="Enter last name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="id_email" class="form-label">Email Address</label>
+                                    <input type="email" name="email" id="id_email" class="form-control"
+                                        value="{{ user.email }}" placeholder="Enter email address" required>
+                                    <div class="form-text">
+                                        Your primary email for notifications
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="id_gender" class="form-label">Gender</label>
+                                    <select name="gender" id="id_gender" class="form-select">
+                                        <option value="">Select Gender</option>
+                                        <option value="M" {% if user.profile.gender=='M' %}selected{% endif %}>Male
+                                        </option>
+                                        <option value="F" {% if user.profile.gender=='F' %}selected{% endif %}>Female
+                                        </option>
+                                        <option value="O" {% if user.profile.gender=='O' %}selected{% endif %}>Other
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="id_date_of_birth" class="form-label">Date of Birth</label>
+                                    <input type="date" name="date_of_birth" id="id_date_of_birth" class="form-control"
+                                        value="{{ user.profile.date_of_birth|date:'Y-m-d' }}">
+                                    <div class="form-text">
+                                        Used for personalized offers
+                                    </div>
+                                </div>
+                                <div class="col-12 mt-3">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Contact Details -->
+            <div id="contact-info" class="profile-section d-none">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-address-book me-2 text-primary"></i>Contact Details
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{% url 'users:update_profile' %}" id="contactInfoForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="contact_info">
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="id_phone_number" class="form-label">Mobile Number</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">+91</span>
+                                        <input type="tel" name="phone_number" id="id_phone_number" class="form-control"
+                                            value="{{ user.profile.phone_number }}"
+                                            placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}"
+                                            maxlength="10">
+                                    </div>
+                                    <div class="form-text">
+                                        Used for order updates and delivery
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="id_alternate_phone" class="form-label">Alternate Phone
+                                        (Optional)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">+91</span>
+                                        <input type="tel" name="alternate_phone" id="id_alternate_phone"
+                                            class="form-control" value="{{ user.profile.alternate_phone }}"
+                                            placeholder="Optional alternate number" pattern="[0-9]{10}" maxlength="10">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="id_alternate_email" class="form-label">Alternate Email
+                                        (Optional)</label>
+                                    <input type="email" name="alternate_email" id="id_alternate_email"
+                                        class="form-control" value="{{ user.profile.alternate_email }}"
+                                        placeholder="Optional alternate email">
+                                </div>
+                                <div class="col-12 mt-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="marketing_emails"
+                                            name="marketing_emails" {% if user.profile.marketing_emails %}checked{%
+                                            endif %}>
+                                        <label class="form-check-label" for="marketing_emails">
+                                            I want to receive marketing emails about new products, offers, and
+                                            promotions
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12 mt-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="sms_notifications"
+                                            name="sms_notifications" {% if user.profile.sms_notifications %}checked{%
+                                            endif %}>
+                                        <label class="form-check-label" for="sms_notifications">
+                                            I want to receive SMS notifications about my orders and offers
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12 mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Save Contact Details
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Login & Security -->
+            <div id="security" class="profile-section d-none">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-shield-alt me-2 text-primary"></i>Login & Security
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Password Change Form -->
+                        <div class="mb-5">
+                            <h5 class="mb-3">Change Password</h5>
+                            <form method="post" action="{% url 'users:change_password' %}" id="passwordForm">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="id_old_password" class="form-label">Current Password</label>
+                                        <div class="input-group">
+                                            <input type="password" name="old_password" id="id_old_password"
+                                                class="form-control" placeholder="Enter current password" required>
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="togglePassword('id_old_password', this)">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="id_new_password1" class="form-label">New Password</label>
+                                        <div class="input-group">
+                                            <input type="password" name="new_password1" id="id_new_password1"
+                                                class="form-control" placeholder="Enter new password" required>
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="togglePassword('id_new_password1', this)">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="id_new_password2" class="form-label">Confirm New Password</label>
+                                        <div class="input-group">
+                                            <input type="password" name="new_password2" id="id_new_password2"
+                                                class="form-control" placeholder="Confirm new password" required>
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="togglePassword('id_new_password2', this)">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="password-strength mt-2">
+                                            <div class="progress mb-2" style="height: 5px;">
+                                                <div class="progress-bar" id="passwordStrengthBar" role="progressbar"
+                                                    style="width: 0%"></div>
+                                            </div>
+                                            <small id="passwordStrengthText" class="text-muted">Password
+                                                strength</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 mt-3">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-key me-2"></i>Update Password
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Security Settings -->
+                        <div class="border-top pt-4">
+                            <h5 class="mb-3">Security Settings</h5>
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">Two-Factor Authentication</h6>
+                                        <p class="text-muted small mb-0">Add an extra layer of security to your account
+                                        </p>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="twoFactorSwitch">
+                                        <label class="form-check-label" for="twoFactorSwitch"></label>
+                                    </div>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">Login Alerts</h6>
+                                        <p class="text-muted small mb-0">Get notified about new sign-ins</p>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="loginAlertsSwitch" checked>
+                                        <label class="form-check-label" for="loginAlertsSwitch"></label>
+                                    </div>
+                                </div>
+                                <div class="list-group-item">
+                                    <h6 class="mb-2">Active Sessions</h6>
+                                    <div class="session-list">
+                                        {% for session in active_sessions %}
+                                        <div
+                                            class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                                            <div>
+                                                <div class="d-flex align-items-center">
+                                                    <i
+                                                        class="fas fa-{{ session.device|default:'desktop' }} text-muted me-2"></i>
+                                                    <div>
+                                                        <strong>{{ session.browser }}</strong>
+                                                        <div class="text-muted small">{{ session.ip_address }} • {{
+                                                            session.location }}</div>
+                                                        <small class="text-muted">Last active: {{
+                                                            session.last_activity|timesince }} ago</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% if session.current %}
+                                            <span class="badge bg-success">Current</span>
+                                            {% else %}
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                onclick="logoutSession('{{ session.session_key }}')">
+                                                Logout
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                        {% empty %}
+                                        <p class="text-muted mb-0">No active sessions found.</p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: My Orders -->
+            <div id="orders" class="profile-section d-none">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-0 py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0">
+                                <i class="fas fa-shopping-bag me-2 text-primary"></i>My Orders
+                            </h4>
+                            <div>
+                                <input type="text" class="form-control form-control-sm" placeholder="Search orders..."
+                                    style="width: 200px;" onkeyup="searchOrders(this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Date</th>
+                                        <th>Items</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders|slice:":10" %}
+                                    <tr>
+                                        <td>
+                                            <strong>#{{ order.id }}</strong>
+                                        </td>
+                                        <td>{{ order.created_at|date:"d M Y" }}</td>
+                                        <td>{{ order.items.count }} item(s)</td>
+                                        <td>₹{{ order.total_amount }}</td>
+                                        <td>
+                                            {% if order.status == 'delivered' %}
+                                            <span class="badge bg-success">{{ order.get_status_display }}</span>
+                                            {% elif order.status == 'cancelled' %}
+                                            <span class="badge bg-danger">{{ order.get_status_display }}</span>
+                                            {% elif order.status == 'shipped' %}
+                                            <span class="badge bg-info">{{ order.get_status_display }}</span>
+                                            {% else %}
+                                            <span class="badge bg-warning">{{ order.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary"
+                                                onclick="viewOrderDetails('{{ order.id }}')">
+                                                View Details
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if orders.count > 10 %}
+                        <div class="text-center mt-3">
+                            <button class="btn btn-outline-primary" onclick="loadMoreOrders()">
+                                Load More Orders
+                            </button>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-shopping-bag fa-4x text-muted mb-3"></i>
+                            <h4>No Orders Yet</h4>
+                            <p class="text-muted">You haven't placed any orders yet.</p>
+                            <a href="/" class="btn btn-primary">Start Shopping</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Saved Addresses -->
+            <div id="addresses" class="profile-section d-none">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-0 py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0">
+                                <i class="fas fa-map-marker-alt me-2 text-primary"></i>Saved Addresses
+                            </h4>
+                            <button class="btn btn-primary btn-sm" onclick="showAddAddressModal()">
+                                <i class="fas fa-plus me-1"></i>Add New Address
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            {% for address in addresses %}
+                            <div class="col-md-6">
+                                <div class="card border {% if address.is_default %}border-primary{% endif %} h-100">
+                                    <div class="card-body">
+                                        {% if address.is_default %}
+                                        <span class="badge bg-primary mb-2">Default</span>
+                                        {% endif %}
+                                        <h6 class="card-title">{{ address.name }}</h6>
+                                        <p class="card-text small mb-1">{{ address.address_line1 }}</p>
+                                        {% if address.address_line2 %}
+                                        <p class="card-text small mb-1">{{ address.address_line2 }}</p>
+                                        {% endif %}
+                                        <p class="card-text small mb-1">{{ address.city }}, {{ address.state }} - {{
+                                            address.pincode }}</p>
+                                        <p class="card-text small mb-2">
+                                            <i class="fas fa-phone-alt me-1"></i>{{ address.phone_number }}
+                                        </p>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary"
+                                                onclick="editAddress('{{ address.id }}')">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success"
+                                                onclick="setDefaultAddress('{{ address.id }}')" {% if address.is_default
+                                                %}disabled{% endif %}>
+                                                Set Default
+                                            </button>
+                                            <button class="btn btn-outline-danger"
+                                                onclick="deleteAddress('{{ address.id }}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12">
+                                <div class="text-center py-5">
+                                    <i class="fas fa-map-marker-alt fa-4x text-muted mb-3"></i>
+                                    <h4>No Saved Addresses</h4>
+                                    <p class="text-muted">Add your first address to make checkout faster.</p>
+                                    <button class="btn btn-primary" onclick="showAddAddressModal()">
+                                        <i class="fas fa-plus me-1"></i>Add Address
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Wishlist -->
+            <div id="wishlist" class="profile-section d-none">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-heart me-2 text-primary"></i>My Wishlist
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        {% if wishlist_items %}
+                        <div class="row g-3">
+                            {% for product in wishlist_items %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 product-card">
+                                    <div class="card-body text-center">
+                                        <a href="{{ product.get_absolute_url }}">
+                                            {% if product.image %}
+                                            <img src="{{ product.image_url }}" alt="{{ product.name }}"
+                                                class="img-fluid mb-3" style="height: 150px; object-fit: contain;">
+                                            {% else %}
+                                            <div class="bg-light d-flex align-items-center justify-content-center mb-3"
+                                                style="height: 150px;">
+                                                <i class="fas fa-image fa-3x text-muted"></i>
+                                            </div>
+                                            {% endif %}
+                                        </a>
+                                        <h6 class="card-title text-truncate">
+                                            <a href="{{ product.get_absolute_url }}"
+                                                class="text-decoration-none text-dark">
+                                                {{ product.name }}
+                                            </a>
+                                        </h6>
+                                        <div class="mb-2">
+                                            <span class="fw-bold">₹{{ product.final_price }}</span>
+                                            {% if product.discount_price %}
+                                            <span class="text-muted text-decoration-line-through small ms-1">₹{{
+                                                product.price }}</span>
+                                            <span class="text-success small ms-1">{{ product.discount_percentage }}%
+                                                off</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="d-grid gap-2">
+                                            <form action="{% url 'cart:cart_add' product.id %}" method="post">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="quantity" value="1">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                                                    <i class="fas fa-cart-plus me-1"></i>Add to Cart
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-heart-broken fa-4x text-muted mb-3"></i>
+                            <h4>Your wishlist is empty</h4>
+                            <p class="text-muted">Save items you like to buy them later.</p>
+                            <a href="{% url 'products:product_list' %}" class="btn btn-primary">Start Shopping</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Notifications -->
+            <div id="notifications" class="profile-section d-none">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-bell me-2 text-primary"></i>My Notifications
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        {% if notifications %}
+                        <div class="list-group list-group-flush">
+                            {% for notify in notifications %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        {% if notify.product.image %}
+                                        <img src="{{ notify.product.image_url }}" alt="{{ notify.product.name }}"
+                                            class="rounded" style="width: 50px; height: 50px; object-fit: cover;">
+                                        {% else %}
+                                        <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                            style="width: 50px; height: 50px;">
+                                            <i class="fas fa-bell text-muted"></i>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="ms-3">
+                                        <h6 class="mb-1">Stock Alert: {{ notify.product.name }}</h6>
+                                        <p class="text-muted small mb-0">We will notify you at {{ notify.email }} when
+                                            available.</p>
+                                    </div>
+                                </div>
+                                <small class="text-muted">{{ notify.created_at|date:"d M" }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-bell-slash fa-4x text-muted mb-3"></i>
+                            <h4>No New Notifications</h4>
+                            <p class="text-muted">You are all caught up!</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Add Address Modal -->
+<div class="modal fade" id="addAddressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-map-marker-alt me-2"></i>Add New Address
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addressForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mobile Number *</label>
+                            <input type="tel" class="form-control" name="phone_number" pattern="[0-9]{10}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Pincode *</label>
+                            <input type="text" class="form-control" name="pincode" pattern="[0-9]{6}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Locality</label>
+                            <input type="text" class="form-control" name="locality">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Address (Area and Street) *</label>
+                            <textarea class="form-control" name="address_line1" rows="2" required></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Landmark (Optional)</label>
+                            <input type="text" class="form-control" name="landmark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">City/District/Town *</label>
+                            <input type="text" class="form-control" name="city" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">State *</label>
+                            <select class="form-select" name="state" required>
+                                <option value="">Select State</option>
+                                <!-- Add Indian states here -->
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Alternate Phone (Optional)</label>
+                            <input type="tel" class="form-control" name="alternate_phone">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Address Type</label>
+                            <select class="form-select" name="address_type">
+                                <option value="home">Home</option>
+                                <option value="work">Work</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_default" id="setAsDefault">
+                                <label class="form-check-label" for="setAsDefault">
+                                    Make this my default address
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveAddress()">Save Address</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-sign-out-alt me-2 text-warning"></i>Confirm Logout
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to logout from your account?</p>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="logoutAllDevices">
+                    <label class="form-check-label" for="logoutAllDevices">
+                        Logout from all devices
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="{% url 'users:logout' %}" class="btn btn-danger" id="logoutBtn">
+                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999;"></div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-white d-none"
+    style="z-index: 9999; opacity: 0.9;">
+    <div class="d-flex flex-column justify-content-center align-items-center h-100">
+        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary">Please wait...</h4>
+        <p class="text-muted">Processing your request</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-section {
+        transition: all 0.3s ease;
+    }
+
+    .list-group-item.active {
+        background-color: #2874f0;
+        border-color: #2874f0;
+    }
+
+    .list-group-item-action:hover {
+        background-color: #f8f9fa;
+    }
+
+    .card {
+        border-radius: 12px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .card-header {
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #2874f0;
+        box-shadow: 0 0 0 0.2rem rgba(40, 116, 240, 0.25);
+    }
+
+    .btn-primary {
+        background-color: #2874f0;
+        border-color: #2874f0;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+    .btn-primary:hover {
+        background-color: #1c5dc1;
+        border-color: #1c5dc1;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(40, 116, 240, 0.3);
+    }
+
+    .badge {
+        border-radius: 10px;
+        padding: 5px 10px;
+        font-weight: 500;
+    }
+
+    .session-list .border-bottom:last-child {
+        border-bottom: none !important;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+
+    @media (max-width: 768px) {
+        .card-body {
+            padding: 1rem;
+        }
+
+        .modal-dialog {
+            margin: 0.5rem;
+        }
+
+        .table-responsive {
+            font-size: 0.875rem;
+        }
+
+        .btn-group {
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .h2 {
+            font-size: 1.5rem;
+        }
+
+        .h4 {
+            font-size: 1.25rem;
+        }
+
+        .list-group-item {
+            padding: 0.75rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .input-group-text {
+            padding: 0.375rem 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function () {
+        // Show basic info section by default
+        showSection('basic-info');
+
+        // Activate first nav item
+        document.querySelector('.list-group-item.active').click();
+
+        // Setup password strength meter
+        setupPasswordStrengthMeter();
+
+        // Load saved preferences
+        loadUserPreferences();
+    });
+
+    // Show specific section
+    function showSection(sectionId) {
+        // Hide all sections
+        document.querySelectorAll('.profile-section').forEach(section => {
+            section.classList.add('d-none');
+        });
+
+        // Show selected section
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.classList.remove('d-none');
+
+            // Scroll to section
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Update active nav item
+        document.querySelectorAll('.list-group-item').forEach(item => {
+            item.classList.remove('active');
+        });
+
+        // Find and activate corresponding nav item
+        const navItem = document.querySelector(`[onclick="showSection('${sectionId}')"]`);
+        if (navItem) {
+            navItem.classList.add('active');
+        }
+    }
+
+    // Toggle password visibility
+    function togglePassword(inputId, button) {
+        const input = document.getElementById(inputId);
+        const icon = button.querySelector('i');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+
+    // Setup password strength meter
+    function setupPasswordStrengthMeter() {
+        const passwordInput = document.getElementById('id_new_password1');
+        const strengthBar = document.getElementById('passwordStrengthBar');
+        const strengthText = document.getElementById('passwordStrengthText');
+
+        if (passwordInput && strengthBar && strengthText) {
+            passwordInput.addEventListener('input', function () {
+                const password = this.value;
+                const strength = calculatePasswordStrength(password);
+
+                // Update progress bar
+                strengthBar.style.width = strength.score + '%';
+
+                // Update color based on strength
+                if (strength.score < 40) {
+                    strengthBar.className = 'progress-bar bg-danger';
+                    strengthText.textContent = 'Weak password';
+                } else if (strength.score < 70) {
+                    strengthBar.className = 'progress-bar bg-warning';
+                    strengthText.textContent = 'Moderate password';
+                } else if (strength.score < 90) {
+                    strengthBar.className = 'progress-bar bg-info';
+                    strengthText.textContent = 'Good password';
+                } else {
+                    strengthBar.className = 'progress-bar bg-success';
+                    strengthText.textContent = 'Strong password';
+                }
+            });
+        }
+    }
+
+    // Calculate password strength
+    function calculatePasswordStrength(password) {
+        let score = 0;
+
+        if (!password) return { score: 0, strength: 'empty' };
+
+        // Length score
+        if (password.length >= 8) score += 25;
+        if (password.length >= 12) score += 15;
+
+        // Character variety
+        if (/[a-z]/.test(password)) score += 10;
+        if (/[A-Z]/.test(password)) score += 10;
+        if (/[0-9]/.test(password)) score += 10;
+        if (/[^a-zA-Z0-9]/.test(password)) score += 10;
+
+        // Bonus for no common patterns
+        if (!/(password|12345|qwerty)/i.test(password)) score += 20;
+
+        return { score: Math.min(score, 100), strength: score < 40 ? 'weak' : score < 70 ? 'moderate' : score < 90 ? 'good' : 'strong' };
+    }
+
+    // Upload avatar
+    function uploadAvatar(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Check file size (max 2MB)
+        if (file.size > 2 * 1024 * 1024) {
+            showToast('File size should be less than 2MB', 'error');
+            return;
+        }
+
+        // Check file type
+        if (!file.type.match('image.*')) {
+            showToast('Please select an image file', 'error');
+            return;
+        }
+
+        // Show loading
+        showLoading();
+
+        // In a real app, this would upload to server
+        setTimeout(() => {
+            // Simulate upload
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                // Update avatar preview (in real app, this would update via AJAX)
+                const avatarDiv = document.querySelector('.position-relative.d-inline-block');
+                if (avatarDiv) {
+                    const img = avatarDiv.querySelector('img') || document.createElement('img');
+                    img.src = e.target.result;
+                    img.alt = 'Profile Picture';
+                    img.className = 'rounded-circle border';
+                    img.style = 'width: 100px; height: 100px; object-fit: cover;';
+
+                    if (!avatarDiv.querySelector('img')) {
+                        avatarDiv.prepend(img);
+                    }
+                }
+
+                hideLoading();
+                showToast('Profile picture updated successfully', 'success');
+            };
+            reader.readAsDataURL(file);
+        }, 1500);
+    }
+
+    // Show add address modal
+    function showAddAddressModal() {
+        const modal = new bootstrap.Modal(document.getElementById('addAddressModal'));
+        modal.show();
+    }
+
+    // Save address
+    function saveAddress() {
+        const form = document.getElementById('addressForm');
+        const formData = new FormData(form);
+
+        // Basic validation
+        if (!formData.get('name') || !formData.get('phone_number') || !formData.get('pincode')) {
+            showToast('Please fill all required fields', 'error');
+            return;
+        }
+
+        // Show loading
+        showLoading();
+
+        // In a real app, this would submit via AJAX
+        setTimeout(() => {
+            hideLoading();
+
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('addAddressModal')).hide();
+
+            // Show success message
+            showToast('Address saved successfully', 'success');
+
+            // Reload addresses section
+            setTimeout(() => {
+                showSection('addresses');
+                // In real app, you would reload addresses via AJAX
+            }, 500);
+        }, 1500);
+    }
+
+    // Edit address
+    function editAddress(addressId) {
+        // In a real app, this would fetch address data and populate modal
+        console.log('Edit address:', addressId);
+        showToast('Edit feature coming soon', 'info');
+    }
+
+    // Set default address
+    function setDefaultAddress(addressId) {
+        if (!confirm('Set this as your default address?')) return;
+
+        showLoading();
+
+        // In a real app, this would make an AJAX call
+        setTimeout(() => {
+            hideLoading();
+            showToast('Default address updated', 'success');
+
+            // Update UI
+            document.querySelectorAll('.badge.bg-primary').forEach(badge => {
+                badge.remove();
+            });
+
+            const addressCard = document.querySelector(`[onclick*="${addressId}"]`).closest('.card');
+            if (addressCard) {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-primary mb-2';
+                badge.textContent = 'Default';
+                addressCard.querySelector('.card-body').prepend(badge);
+            }
+        }, 1000);
+    }
+
+    // Delete address
+    function deleteAddress(addressId) {
+        if (!confirm('Are you sure you want to delete this address?')) return;
+
+        showLoading();
+
+        // In a real app, this would make an AJAX call
+        setTimeout(() => {
+            hideLoading();
+            showToast('Address deleted', 'success');
+
+            // Remove from UI
+            const addressElement = document.querySelector(`[onclick*="${addressId}"]`).closest('.col-md-6');
+            if (addressElement) {
+                addressElement.remove();
+            }
+        }, 1000);
+    }
+
+    // View order details
+    function viewOrderDetails(orderId) {
+        // In a real app, this would redirect to order detail page
+        showToast(`Viewing order #${orderId}`, 'info');
+        // window.location.href = `/orders/${orderId}/`;
+    }
+
+    // Search orders
+    function searchOrders(query) {
+        console.log('Search orders:', query);
+        // In a real app, this would filter orders via AJAX
+    }
+
+    // Load more orders
+    function loadMoreOrders() {
+        showToast('Loading more orders...', 'info');
+        // In a real app, this would load more orders via AJAX
+    }
+
+    // Logout session
+    function logoutSession(sessionKey) {
+        if (!confirm('Logout from this device?')) return;
+
+        showLoading();
+
+        // In a real app, this would make an AJAX call
+        setTimeout(() => {
+            hideLoading();
+            showToast('Logged out from device', 'success');
+
+            // Remove session from UI
+            const sessionElement = document.querySelector(`[onclick*="${sessionKey}"]`).closest('.d-flex');
+            if (sessionElement) {
+                sessionElement.remove();
+            }
+        }, 1000);
+    }
+
+    // Show logout modal
+    function showLogoutModal() {
+        const modal = new bootstrap.Modal(document.getElementById('logoutModal'));
+        modal.show();
+    }
+
+    // Load user preferences
+    function loadUserPreferences() {
+        // Load saved preferences from localStorage
+        const savedSection = localStorage.getItem('flipkart_profile_section');
+        if (savedSection) {
+            showSection(savedSection);
+        }
+    }
+
+    // Save current section
+    function saveCurrentSection(sectionId) {
+        localStorage.setItem('flipkart_profile_section', sectionId);
+    }
+
+    // Show loading overlay
+    function showLoading() {
+        document.getElementById('loadingOverlay').classList.remove('d-none');
+    }
+
+    // Hide loading overlay
+    function hideLoading() {
+        document.getElementById('loadingOverlay').classList.add('d-none');
+    }
+
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toastContainer');
+
+        const toastId = 'toast-' + Date.now();
+        const toast = document.createElement('div');
+        toast.id = toastId;
+        toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+
+        toastContainer.appendChild(toast);
+
+        const bsToast = new bootstrap.Toast(toast, {
+            autohide: true,
+            delay: 5000
+        });
+        bsToast.show();
+
+        toast.addEventListener('hidden.bs.toast', function () {
+            toast.remove();
+        });
+    }
+
+    // Form validation for basic info
+    document.getElementById('basicInfoForm')?.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const email = document.getElementById('id_email').value;
+        if (!validateEmail(email)) {
+            showToast('Please enter a valid email address', 'error');
+            return;
+        }
+
+        showLoading();
+        this.submit();
+    });
+
+    // Form validation for contact info
+    document.getElementById('contactInfoForm')?.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const phone = document.getElementById('id_phone_number').value;
+        if (phone && !/^\d{10}$/.test(phone)) {
+            showToast('Please enter a valid 10-digit mobile number', 'error');
+            return;
+        }
+
+        showLoading();
+        this.submit();
+    });
+
+    // Form validation for password change
+    document.getElementById('passwordForm')?.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const newPassword1 = document.getElementById('id_new_password1').value;
+        const newPassword2 = document.getElementById('id_new_password2').value;
+
+        if (newPassword1 !== newPassword2) {
+            showToast('New passwords do not match', 'error');
+            return;
+        }
+
+        if (newPassword1.length < 8) {
+            showToast('Password must be at least 8 characters long', 'error');
+            return;
+        }
+
+        showLoading();
+        this.submit();
+    });
+
+    // Validate email format
+    function validateEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    // Auto-save when leaving page
+    window.addEventListener('beforeunload', function () {
+        const activeSection = document.querySelector('.profile-section:not(.d-none)');
+        if (activeSection) {
+            saveCurrentSection(activeSection.id);
+        }
+    });
+</script>
+{% endblock %}

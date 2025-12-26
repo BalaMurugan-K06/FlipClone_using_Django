@@ -1,0 +1,578 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Shopping Cart - Flipkart Clone{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-3">Shopping Cart</h1>
+
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                    <li class="breadcrumb-item active">Cart</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    {% if cart %}
+    <div class="row">
+        <!-- Cart Items -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Your Items ({{ cart|length }} items)</h5>
+                        <a href="{% url 'cart:cart_clear' %}" class="btn btn-outline-danger btn-sm"
+                            onclick="return confirm('Are you sure you want to clear your cart?')">
+                            <i class="fas fa-trash-alt"></i> Clear Cart
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% for item in cart %}
+                    <div class="row align-items-center mb-4 pb-3 border-bottom">
+                        <!-- Product Image -->
+                        <div class="col-md-2 col-4">
+                            <a href="{{ item.product.get_absolute_url }}">
+                                {% if item.product.image %}
+                                <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}"
+                                    class="img-fluid rounded" style="height: 100px; object-fit: contain;">
+                                {% else %}
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                    style="height: 100px;">
+                                    <i class="fas fa-image fa-2x text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </a>
+                        </div>
+
+                        <!-- Product Details -->
+                        <div class="col-md-6 col-8">
+                            <h6 class="mb-1">
+                                <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none">
+                                    {{ item.product.name }}
+                                </a>
+                            </h6>
+                            <p class="text-muted mb-1 small">
+                                {{ item.product.description|truncatechars:100 }}
+                            </p>
+                            <p class="mb-1">
+                                {% if item.product.discount_price %}
+                                <span class="fw-bold text-danger">₹{{ item.product.final_price }}</span>
+                                <span class="text-muted text-decoration-line-through ms-2">₹{{ item.product.price
+                                    }}</span>
+                                <span class="badge bg-success ms-2">{{ item.product.discount_percentage }}% off</span>
+                                {% else %}
+                                <span class="fw-bold">₹{{ item.price }}</span>
+                                {% endif %}
+                            </p>
+
+                            <!-- Stock Status -->
+                            <div class="mb-2">
+                                {% if item.product.stock > 10 %}
+                                <span class="badge bg-success">In Stock</span>
+                                {% elif item.product.stock > 0 %}
+                                <span class="badge bg-warning">Only {{ item.product.stock }} left</span>
+                                {% else %}
+                                <span class="badge bg-danger">Out of Stock</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Quantity Controls -->
+                        <div class="col-md-2 col-6">
+                            <form action="{% url 'cart:cart_update' item.product.id %}" method="post"
+                                class="d-flex align-items-center">
+                                {% csrf_token %}
+                                <div class="input-group input-group-sm" style="width: 120px;">
+                                    <button class="btn btn-outline-secondary" type="button"
+                                        onclick="decreaseQuantity('{{ item.product.id }}')">-</button>
+                                    <input type="number" class="form-control text-center"
+                                        id="quantity_{{ item.product.id }}" name="quantity" value="{{ item.quantity }}"
+                                        min="1" max="{{ item.product.stock }}"
+                                        onchange="updateQuantity('{{ item.product.id }}')">
+                                    <button class="btn btn-outline-secondary" type="button"
+                                        onclick="increaseQuantity('{{ item.product.id }}')">+</button>
+                                </div>
+                            </form>
+                            <div class="mt-2">
+                                <form action="{% url 'cart:cart_remove' item.product.id %}" method="post"
+                                    class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-link text-danger btn-sm p-0">
+                                        <i class="fas fa-trash"></i> Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Item Total -->
+                        <div class="col-md-2 col-6 text-end">
+                            <h6 class="text-danger">₹{{ item.total_price }}</h6>
+                            <p class="text-muted small mb-0">
+                                ₹{{ item.price }} × {{ item.quantity }}
+                            </p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Continue Shopping -->
+            <div class="d-flex justify-content-between">
+                <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left"></i> Continue Shopping
+                </a>
+                <a href="{% url 'cart:cart_clear' %}" class="btn btn-outline-danger"
+                    onclick="return confirm('Are you sure you want to clear your cart?')">
+                    <i class="fas fa-trash-alt"></i> Clear Cart
+                </a>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Price Details</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Price Breakdown -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Price ({{ cart|length }} items)</span>
+                        <span>₹{{ cart.get_total_price }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Discount</span>
+                        <span class="text-success">
+                            -₹{% widthratio cart.get_total_price 100 10 %}
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery Charges</span>
+                        <span>
+                            {% if cart.get_total_price > 500 %}
+                            <span class="text-success">FREE</span>
+                            {% else %}
+                            ₹40
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Tax -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>GST (18%)</span>
+                        <span>₹{% widthratio cart.get_total_price 100 18 %}</span>
+                    </div>
+
+                    <hr>
+
+                    <!-- Total Amount -->
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Total Amount</h5>
+                        <h5 class="text-danger">
+                            ₹{% with total=cart.get_total_price %}
+                            {% if total > 500 %}
+                            {% widthratio total 1 1.18 %}
+                            {% else %}
+                            {% widthratio total 1 1.18|add:40 %}
+                            {% endif %}
+                            {% endwith %}
+                        </h5>
+                    </div>
+
+                    <!-- Savings -->
+                    <div class="alert alert-success" role="alert">
+                        <div class="d-flex justify-content-between">
+                            <span>You will save</span>
+                            <strong>₹{% widthratio cart.get_total_price 100 10 %}</strong>
+                        </div>
+                        <small class="text-muted">on this order</small>
+                    </div>
+
+                    <!-- Checkout Button -->
+                    <div class="d-grid gap-2">
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'orders:order_create' %}" class="btn btn-danger btn-lg">
+                            <i class="fas fa-bolt"></i> PROCEED TO CHECKOUT
+                        </a>
+                        {% else %}
+                        <a href="{% url 'users:login' %}?next={% url 'orders:order_create' %}"
+                            class="btn btn-danger btn-lg">
+                            <i class="fas fa-sign-in-alt"></i> LOGIN TO CHECKOUT
+                        </a>
+                        {% endif %}
+
+                        <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-shopping-bag"></i> Continue Shopping
+                        </a>
+                    </div>
+
+                    <!-- Secure Payment -->
+                    <div class="text-center mt-3">
+                        <p class="text-muted small">
+                            <i class="fas fa-lock text-success"></i>
+                            Safe and Secure Payments. Easy returns.
+                        </p>
+                        <div class="d-flex justify-content-center">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=VISA" alt="Visa" class="me-2"
+                                style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=MC" alt="Mastercard" class="me-2"
+                                style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=RUPAY" alt="RuPay" class="me-2"
+                                style="border: 1px solid #ddd;">
+                            <img src="https://via.placeholder.com/40x25/fff/000?text=UPI" alt="UPI"
+                                style="border: 1px solid #ddd;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery Info -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="fas fa-truck text-primary me-2"></i>Delivery Options</h6>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="delivery" id="standard" checked>
+                        <label class="form-check-label" for="standard">
+                            Standard Delivery
+                            <span class="text-muted d-block">3-7 Business Days</span>
+                            {% if cart.get_total_price > 500 %}
+                            <span class="text-success">FREE</span>
+                            {% else %}
+                            <span>₹40</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="delivery" id="express">
+                        <label class="form-check-label" for="express">
+                            Express Delivery
+                            <span class="text-muted d-block">1-2 Business Days</span>
+                            <span>₹99</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Return Policy -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h6><i class="fas fa-undo text-primary me-2"></i>Return Policy</h6>
+                    <p class="small text-muted mb-0">
+                        Easy 10 days return and exchange. Return Policies may vary based on products and promotions. For
+                        full details, check our Returns Policy.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recently Viewed / Recommended -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h4 class="mb-4">Frequently Bought Together</h4>
+            <div class="row">
+                <!-- Sample recommended products -->
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <img src="https://via.placeholder.com/100x100/eee/666?text=Case" alt="Phone Case"
+                                class="img-fluid mb-2">
+                            <h6 class="card-title small">Phone Case</h6>
+                            <p class="text-danger fw-bold">₹299</p>
+                            <button class="btn btn-outline-primary btn-sm w-100">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <img src="https://via.placeholder.com/100x100/eee/666?text=Charger" alt="Charger"
+                                class="img-fluid mb-2">
+                            <h6 class="card-title small">Fast Charger</h6>
+                            <p class="text-danger fw-bold">₹899</p>
+                            <button class="btn btn-outline-primary btn-sm w-100">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <img src="https://via.placeholder.com/100x100/eee/666?text=Screen" alt="Screen Guard"
+                                class="img-fluid mb-2">
+                            <h6 class="card-title small">Tempered Glass</h6>
+                            <p class="text-danger fw-bold">₹199</p>
+                            <button class="btn btn-outline-primary btn-sm w-100">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <img src="https://via.placeholder.com/100x100/eee/666?text=Earbuds" alt="Earbuds"
+                                class="img-fluid mb-2">
+                            <h6 class="card-title small">Wireless Earbuds</h6>
+                            <p class="text-danger fw-bold">₹1499</p>
+                            <button class="btn btn-outline-primary btn-sm w-100">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Empty Cart -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-shopping-cart fa-5x text-muted"></i>
+                    </div>
+                    <h3 class="mb-3">Your cart is empty!</h3>
+                    <p class="text-muted mb-4">Looks like you haven't added any items to your cart yet.</p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{% url 'products:product_list' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-shopping-bag"></i> Shop Now
+                        </a>
+                        <a href="{% url 'home' %}" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-home"></i> Go to Home
+                        </a>
+                    </div>
+
+                    <!-- Quick Links -->
+                    <div class="mt-5">
+                        <h5 class="mb-3">Trending Categories</h5>
+                        <div class="row">
+                            <div class="col-md-3 col-6 mb-3">
+                                <a href="{% url 'products:product_category' 'electronics' %}"
+                                    class="text-decoration-none">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-mobile-alt fa-2x text-primary mb-2"></i>
+                                            <h6>Electronics</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <a href="{% url 'products:product_category' 'fashion' %}" class="text-decoration-none">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-tshirt fa-2x text-primary mb-2"></i>
+                                            <h6>Fashion</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <a href="{% url 'products:product_category' 'home-kitchen' %}"
+                                    class="text-decoration-none">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-home fa-2x text-primary mb-2"></i>
+                                            <h6>Home & Kitchen</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <a href="{% url 'products:product_category' 'beauty' %}" class="text-decoration-none">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-spa fa-2x text-primary mb-2"></i>
+                                            <h6>Beauty</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Quantity control functions
+    function decreaseQuantity(productId) {
+        const input = document.getElementById('quantity_' + productId);
+        let value = parseInt(input.value);
+        if (value > 1) {
+            input.value = value - 1;
+            updateQuantity(productId);
+        }
+    }
+
+    function increaseQuantity(productId) {
+        const input = document.getElementById('quantity_' + productId);
+        let value = parseInt(input.value);
+        const max = parseInt(input.max);
+        if (value < max) {
+            input.value = value + 1;
+            updateQuantity(productId);
+        } else {
+            alert('Cannot add more than available stock');
+        }
+    }
+
+    function updateQuantity(productId) {
+        const input = document.getElementById('quantity_' + productId);
+        const quantity = input.value;
+
+        // Send AJAX request to update cart
+        fetch(`/cart/update/${productId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: `quantity=${quantity}`
+        })
+            .then(response => {
+                if (response.ok) {
+                    // Reload page to update totals
+                    location.reload();
+                } else {
+                    alert('Error updating quantity');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating quantity');
+            });
+    }
+
+    // Function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Update cart badge in navbar
+    function updateCartBadge(count) {
+        const badge = document.querySelector('.cart-badge');
+        if (badge) {
+            if (count > 0) {
+                badge.textContent = count;
+                badge.style.display = 'block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    }
+
+    // Initialize cart badge on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        const cartItems = {{ cart| length |default: 0
+    }};
+    updateCartBadge(cartItems);
+
+    // Add to cart buttons in recommended products
+    document.querySelectorAll('.btn-outline-primary').forEach(button => {
+        button.addEventListener('click', function (e) {
+            if (this.textContent.includes('Add to Cart')) {
+                e.preventDefault();
+                const productName = this.closest('.card').querySelector('.card-title').textContent;
+                alert(`Added ${productName} to cart!`);
+                // In real implementation, you would make an AJAX call here
+            }
+        });
+    });
+    });
+</script>
+
+<style>
+    /* Custom styles for cart page */
+    .sticky-top {
+        position: -webkit-sticky;
+        position: sticky;
+        z-index: 1000;
+    }
+
+    .input-group button {
+        width: 40px;
+    }
+
+    .input-group input[type="number"] {
+        -moz-appearance: textfield;
+    }
+
+    .input-group input[type="number"]::-webkit-outer-spin-button,
+    .input-group input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .card {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+    }
+
+    .card-header {
+        border-bottom: 1px solid #e0e0e0;
+        background-color: #f8f9fa;
+    }
+
+    .btn-danger {
+        background-color: #fb641b;
+        border-color: #fb641b;
+    }
+
+    .btn-danger:hover {
+        background-color: #e55a17;
+        border-color: #e55a17;
+    }
+
+    .text-danger {
+        color: #2874f0 !important;
+    }
+
+    .border-bottom {
+        border-bottom: 1px solid #eee !important;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .input-group {
+            width: 100% !important;
+        }
+
+        .card-body .row>div {
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+        }
+
+        h5 {
+            font-size: 1.1rem;
+        }
+    }
+</style>
+{% endblock %}
